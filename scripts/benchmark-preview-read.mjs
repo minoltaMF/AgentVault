@@ -55,7 +55,12 @@ function verify(sample) {
   if (!expected.has(sample.offset)) expected.set(sample.offset, sample.sha256);
   assert.equal(sample.sha256, expected.get(sample.offset), `Page changed at offset ${sample.offset}`);
 }
-for (const offset of offsets) for (const target of targets) verify(await read(target, offset));
+const warmup_samples = [];
+for (const offset of offsets) for (const target of targets) {
+  const sample = await read(target, offset);
+  verify(sample);
+  warmup_samples.push(sample);
+}
 const samples = [];
 for (let round = 0; round < rounds; round++) {
   for (let i = 0; i < offsets.length; i++) {
@@ -75,6 +80,6 @@ const summary = offsets.flatMap(offset => targets.map(({ mode }) => {
 const result = { schema_version: 2, provider, rounds, offsets, page_size: 200,
   measured_at: new Date().toISOString(), node: process.version,
   scope: 'Warm file cache; rotating offsets and alternating baseline/candidate order after one warmup per target/offset. Full page SHA-256 equality checked outside timing. HTTP body includes backend, serialization and transport; JSON parse is separate. No frontend render or browser click timing.',
-  summary, samples };
+  summary, warmup_samples, samples };
 await writeFile(options.output, JSON.stringify(result, null, 2) + '\n', { flag: 'wx' });
 console.log(JSON.stringify({ output: options.output, summary }, null, 2));

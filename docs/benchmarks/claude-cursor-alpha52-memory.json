@@ -1,0 +1,26 @@
+[
+  {
+    "build": "release",
+    "mode": "baseline",
+    "working_set_bytes": 21344256,
+    "peak_working_set_bytes": 23093248
+  },
+  {
+    "build": "release",
+    "mode": "candidate",
+    "working_set_bytes": 62054400,
+    "peak_working_set_bytes": 130334720
+  },
+  {
+    "build": "debug",
+    "mode": "baseline",
+    "working_set_bytes": 26152960,
+    "peak_working_set_bytes": 27193344
+  },
+  {
+    "build": "debug",
+    "mode": "candidate",
+    "working_set_bytes": 75087872,
+    "peak_working_set_bytes": 143220736
+  }
+]

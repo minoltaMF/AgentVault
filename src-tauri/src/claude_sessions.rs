@@ -18,6 +18,8 @@ const SUBAGENT_SOURCE: &str = "subagent";
 const TITLE_MAX_CHARS: usize = 80;
 const PREVIEW_CAPACITY_HINT_MAX: usize = 1024;
 
+mod preview_cursor;
+
 pub fn scan_sessions(claude_dir: &Path) -> AppResult<Vec<SessionSummary>> {
     scan_sessions_impl(claude_dir, None)
 }
@@ -56,6 +58,10 @@ fn scan_sessions_impl(
 }
 
 pub fn preview_range(path: &str, offset: usize, limit: usize) -> AppResult<Vec<PreviewEvent>> {
+    preview_cursor::read(path, offset, limit)
+}
+
+fn preview_range_uncached(path: &str, offset: usize, limit: usize) -> AppResult<Vec<PreviewEvent>> {
     let f = File::open(PathBuf::from(path))?;
     let reader = BufReader::new(f);
     let mut out = Vec::with_capacity(preview_capacity_hint(limit));
