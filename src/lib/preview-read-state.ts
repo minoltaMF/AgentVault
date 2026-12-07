@@ -1,12 +1,12 @@
-export type PreviewReadFailure = { kind: "unavailable" | "failed"; detail: string };
+export type PreviewReadFailure = { kind: "unavailable" | "failed" | "changed"; detail: string };
 
 /** Only the backend's explicit prefix identifies an invalid source, not localized text. */
 export function previewReadFailure(error: unknown): PreviewReadFailure {
   const message = error instanceof Error ? error.message : String(error);
   const unavailable = message.startsWith("[PREVIEW_FILE_UNAVAILABLE]");
   return {
-    kind: unavailable ? "unavailable" : "failed",
-    detail: message.replace(/^\[PREVIEW_(FILE_UNAVAILABLE|READ_FAILED)\]\s*/, ""),
+    kind: message.startsWith("[PREVIEW_SOURCE_CHANGED]") ? "changed" : unavailable ? "unavailable" : "failed",
+    detail: message.replace(/^\[PREVIEW_(FILE_UNAVAILABLE|READ_FAILED|SOURCE_CHANGED)\]\s*/, ""),
   };
 }
 

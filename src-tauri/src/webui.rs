@@ -345,6 +345,20 @@ fn dispatch_invoke(state: &WebuiState, command: &str, args: Value) -> AppResult<
             usize_arg(&args, "offset")?,
             usize_arg(&args, "limit")?,
         )),
+        "preview_session_range_guarded" => to_result_value(crate::preview_revision::range(
+            opt_string_arg(&args, "provider")?,
+            string_arg(&args, "rolloutPath")?,
+            usize_arg(&args, "offset")?,
+            usize_arg(&args, "limit")?,
+            opt_string_arg(&args, "expectedRevision")?,
+        )),
+        "preview_session_user_prompts_guarded" => {
+            to_result_value(crate::preview_revision::prompts(
+                opt_string_arg(&args, "provider")?,
+                string_arg(&args, "rolloutPath")?,
+                opt_string_arg(&args, "expectedRevision")?,
+            ))
+        }
         "preview_session_user_prompts" => to_result_value(rollout::preview_session_user_prompts(
             opt_string_arg(&args, "provider")?,
             string_arg(&args, "rolloutPath")?,

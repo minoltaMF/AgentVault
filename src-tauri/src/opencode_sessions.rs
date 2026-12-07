@@ -175,6 +175,13 @@ pub(crate) fn load_preview_events_from_locator(locator: &str) -> AppResult<Vec<P
     load_preview_events(&connection, &locator.session)
 }
 
+/// Read all rows used by a preview revision from one SQLite snapshot, including WAL.
+pub(crate) fn load_preview_events_guarded(locator: &str) -> AppResult<Vec<PreviewEvent>> {
+    let locator = decode_locator(locator)?;
+    let connection = crate::preview_revision::open_database(Path::new(&locator.db))?;
+    load_preview_events(&connection, &locator.session)
+}
+
 pub fn preview_user_prompts(locator: &str) -> AppResult<UserPromptList> {
     let locator = decode_locator(locator)?;
     let connection = open_readonly(Path::new(&locator.db))?;
@@ -688,6 +695,29 @@ mod tests {
             [json!({"type":"text","text":"你好，我是 OpenCode"}).to_string()],
         )?;
         Ok(root)
+    }
+
+    #[test]
+    fn guarded_preview_observes_wal_message_and_part_changes() -> AppResult<()> {
+        let root = fixture()?;
+        let connection = Connection::open(database_path(&root))?;
+        connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;")?;
+        let locator = encode_locator(&database_path(&root), "ses_test")?;
+        assert_eq!(
+            load_preview_events_guarded(&locator)?[0].text_summary,
+            "你好"
+        );
+        connection.execute(
+            "UPDATE part SET data=?1 WHERE id='part_user'",
+            [json!({"type":"text","text":"再见"}).to_string()],
+        )?;
+        let after = load_preview_events_guarded(&locator)?;
+        assert_eq!(after[0].text_summary, "再见");
+        assert_eq!(after.len(), 2);
+        assert!(root.join("opencode.db-wal").metadata()?.len() > 32);
+        drop(connection);
+        fs::remove_dir_all(root)?;
+        Ok(())
     }
 
     #[test]

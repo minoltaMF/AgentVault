@@ -469,8 +469,12 @@ fn preview_range_by_provider(
 
 // Keep the string error transport shared by desktop and WebUI. Only classify
 // typed errors: arbitrary provider messages must not be guessed as missing files.
-fn classify_preview_read_error(error: crate::error::AppError) -> crate::error::AppError {
+pub(crate) fn classify_preview_read_error(error: crate::error::AppError) -> crate::error::AppError {
     use crate::error::AppError;
+    if matches!(&error, AppError::Other(message) if message.starts_with("[PREVIEW_SOURCE_CHANGED]") || message.starts_with("[PREVIEW_FILE_UNAVAILABLE]") || message.starts_with("[PREVIEW_READ_FAILED]"))
+    {
+        return error;
+    }
     let unavailable = matches!(&error, AppError::NotFound(_))
         || matches!(&error, AppError::Io(io) if matches!(io.kind(),
             std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory));

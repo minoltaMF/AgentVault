@@ -12,11 +12,10 @@
 //!
 //! 子 blob 本身是纯 JSON 的 AI-SDK 消息，不需要再解 protobuf。
 
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{json, Value};
 
 use crate::error::{AppError, AppResult};
@@ -195,30 +194,39 @@ pub(crate) fn preview_meta(session_dir: &Path) -> AppResult<SessionMetaBrief> {
 pub(crate) fn load_preview_events(session_dir: &Path) -> AppResult<Vec<PreviewEvent>> {
     let store = store_path(session_dir);
     let connection = open_readonly(&store)?;
-    let header = read_store_header(&store)?;
+    connection.busy_timeout(std::time::Duration::from_millis(250))?;
+    connection.execute_batch("PRAGMA query_only=ON; BEGIN DEFERRED;")?;
+    load_preview_events_from_connection(&connection)
+}
+
+pub(crate) fn load_preview_events_guarded(session_dir: &Path) -> AppResult<Vec<PreviewEvent>> {
+    let connection = crate::preview_revision::open_database(&store_path(session_dir))?;
+    load_preview_events_from_connection(&connection)
+}
+
+fn load_preview_events_from_connection(connection: &Connection) -> AppResult<Vec<PreviewEvent>> {
+    let header = read_store_header_from_connection(&connection)?;
     let Some(root) = header.get("latestRootBlobId").and_then(Value::as_str) else {
         return Ok(Vec::new());
     };
 
-    let mut blobs: HashMap<String, Vec<u8>> = HashMap::new();
-    let mut statement = connection.prepare("SELECT id, data FROM blobs")?;
-    let rows = statement.query_map([], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
-    })?;
-    for row in rows {
-        let (id, data) = row?;
-        blobs.insert(id, data);
-    }
-
-    let Some(root_blob) = blobs.get(root) else {
+    // Fetch only this conversation's referenced blobs, never scan the store.
+    let mut statement = connection.prepare("SELECT data FROM blobs WHERE id = ?1")?;
+    let Some(root_blob) = statement
+        .query_row([root], |row| row.get::<_, Vec<u8>>(0))
+        .optional()?
+    else {
         return Ok(Vec::new());
     };
     let mut events = Vec::new();
-    for id in child_blob_ids(root_blob) {
-        let Some(data) = blobs.get(&id) else {
+    for id in child_blob_ids(&root_blob) {
+        let Some(data) = statement
+            .query_row([&id], |row| row.get::<_, Vec<u8>>(0))
+            .optional()?
+        else {
             continue;
         };
-        let Ok(message) = serde_json::from_slice::<Value>(data) else {
+        let Ok(message) = serde_json::from_slice::<Value>(&data) else {
             continue;
         };
         push_message_events(&mut events, &id, &message);
@@ -469,6 +477,10 @@ fn read_first_prompt(session_dir: &Path) -> String {
 /// `store.db` 的 `meta` 表把会话头存成 hex 编码的 JSON。
 fn read_store_header(store: &Path) -> AppResult<Value> {
     let connection = open_readonly(store)?;
+    read_store_header_from_connection(&connection)
+}
+
+fn read_store_header_from_connection(connection: &Connection) -> AppResult<Value> {
     let mut statement = connection.prepare("SELECT value FROM meta ORDER BY key ASC")?;
     let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
     for row in rows {
@@ -573,6 +585,30 @@ mod tests {
             "INSERT INTO meta VALUES ('0', ?1)",
             [hex::encode(header.to_string())],
         )?;
+        Ok(())
+    }
+
+    #[test]
+    fn guarded_store_reads_referenced_blobs_and_observes_wal_edits() -> AppResult<()> {
+        let root = temp_root("guarded-wal");
+        let dir = root.join("agent-1");
+        write_store(&dir, &[json!({"role":"user","content":"old"})])?;
+        let connection = Connection::open(store_path(&dir))?;
+        connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;")?;
+        // Unreferenced entries must never be deserialized or scanned.
+        connection.execute("INSERT INTO blobs VALUES ('unrelated', 42)", [])?;
+        assert_eq!(load_preview_events(&dir)?[0].text_summary, "old");
+        connection.execute(
+            "UPDATE blobs SET data=?1 WHERE id=?2",
+            rusqlite::params![
+                serde_json::to_vec(&json!({"role":"user","content":"new"}))?,
+                hex::encode(blob_id(1))
+            ],
+        )?;
+        assert_eq!(load_preview_events(&dir)?[0].text_summary, "new");
+        assert!(dir.join("store.db-wal").metadata()?.len() > 32);
+        drop(connection);
+        fs::remove_dir_all(root)?;
         Ok(())
     }
 

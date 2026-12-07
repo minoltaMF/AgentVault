@@ -268,6 +268,15 @@ pub fn events(path: &str, cancel: Option<&AtomicBool>) -> AppResult<Vec<PreviewE
     let path = Path::new(path);
     Ok(read(&root_for(path)?, path, cancel)?.1)
 }
+pub(crate) fn validate_preview(path: &str) -> AppResult<()> {
+    let path = Path::new(path);
+    if !selected(&root_for(path)?, path)? {
+        return Err(AppError::Other(
+            "[PREVIEW_SOURCE_CHANGED] DSH 已有更新代际，请返回列表重新扫描并打开最新会话。".into(),
+        ));
+    }
+    Ok(())
+}
 pub fn preview_range(path: &str, offset: usize, limit: usize) -> AppResult<Vec<PreviewEvent>> {
     Ok(events(path, None)?
         .into_iter()

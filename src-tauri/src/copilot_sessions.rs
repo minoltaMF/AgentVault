@@ -58,6 +58,10 @@ fn root_for(path: &Path) -> AppResult<PathBuf> {
         .cloned()
         .ok_or_else(|| AppError::Path("请先扫描 GitHub Copilot CLI 来源".into()))
 }
+pub(crate) fn validate_preview(path: &str) -> AppResult<()> {
+    let path = Path::new(path);
+    ro::validate_file(&root_for(path)?, path)
+}
 fn millis(v: &Value) -> i64 {
     v.as_str()
         .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())

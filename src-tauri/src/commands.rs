@@ -962,6 +962,32 @@ pub async fn preview_session_range(
 }
 
 #[tauri::command]
+pub async fn preview_session_range_guarded(
+    provider: Option<String>,
+    rollout_path: String,
+    offset: usize,
+    limit: usize,
+    expected_revision: Option<String>,
+) -> AppResult<crate::preview_revision::GuardedPreview<Vec<PreviewEvent>>> {
+    run_blocking(move || {
+        crate::preview_revision::range(provider, rollout_path, offset, limit, expected_revision)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn preview_session_user_prompts_guarded(
+    provider: Option<String>,
+    rollout_path: String,
+    expected_revision: Option<String>,
+) -> AppResult<crate::preview_revision::GuardedPreview<UserPromptList>> {
+    run_blocking(move || {
+        crate::preview_revision::prompts(provider, rollout_path, expected_revision)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn preview_session_user_prompts(
     provider: Option<String>,
     rollout_path: String,

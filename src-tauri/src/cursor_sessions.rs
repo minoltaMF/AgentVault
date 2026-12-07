@@ -492,6 +492,23 @@ pub(crate) fn load_preview_events_from_locator(locator: &str) -> AppResult<Vec<P
     load_composer_events(&connection, db, &locator.session, None)
 }
 
+/// A revision must not reuse the presentation index cache: an in-place edit can
+/// preserve both the header timestamp and the serialized index length.
+pub(crate) fn load_preview_events_guarded(locator: &str) -> AppResult<Vec<PreviewEvent>> {
+    let locator = decode_locator(locator)?;
+    if locator.is_agent() {
+        return crate::cursor_agent_store::load_preview_events_guarded(Path::new(&locator.path));
+    }
+    let connection = crate::preview_revision::open_database(Path::new(&locator.path))?;
+    let data = composer_data(&connection, &locator.session)?;
+    let order = data
+        .get("fullConversationHeadersOnly")
+        .and_then(Value::as_array)
+        .map(|entries| entries.iter().map(bubble_ref).collect::<Vec<_>>())
+        .unwrap_or_default();
+    load_bubble_events(&connection, &locator.session, &order, None)
+}
+
 pub fn preview_user_prompts(locator: &str) -> AppResult<UserPromptList> {
     let decoded = decode_locator(locator)?;
     if decoded.is_agent() {
@@ -538,9 +555,18 @@ fn load_composer_events(
     stop_after: Option<usize>,
 ) -> AppResult<Vec<PreviewEvent>> {
     let index = session_index(connection, db, session)?;
+    load_bubble_events(connection, session, &index.order, stop_after)
+}
+
+fn load_bubble_events(
+    connection: &Connection,
+    session: &str,
+    order: &[BubbleRef],
+    stop_after: Option<usize>,
+) -> AppResult<Vec<PreviewEvent>> {
     let mut statement = connection.prepare("SELECT value FROM cursorDiskKV WHERE key = ?1")?;
     let mut events = Vec::new();
-    for entry in index.order.iter() {
+    for entry in order {
         if stop_after.is_some_and(|needed| events.len() >= needed) {
             break;
         }
@@ -1110,6 +1136,63 @@ mod tests {
             "INSERT INTO cursorDiskKV VALUES (?1, ?2)",
             rusqlite::params![key, value.to_string().into_bytes()],
         )?;
+        Ok(())
+    }
+
+    #[test]
+    fn guarded_preview_observes_same_length_index_and_bubble_wal_edits() -> AppResult<()> {
+        let fixture = fixture("guarded-wal")?;
+        let connection = connect(&fixture)?;
+        connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;")?;
+        insert_header(&connection, "s1", 0, 0, json!({"name":"guarded"}))?;
+        insert_kv(
+            &connection,
+            "composerData:s1",
+            json!({
+                "fullConversationHeadersOnly":[{"bubbleId":"b1","type":1}]
+            }),
+        )?;
+        insert_kv(
+            &connection,
+            "bubbleId:s1:b1",
+            json!({"type":1,"text":"old"}),
+        )?;
+        insert_kv(
+            &connection,
+            "bubbleId:s1:b2",
+            json!({"type":1,"text":"new"}),
+        )?;
+        let locator = encode_composer_locator(&state_db_path(&fixture.root), "s1")?;
+        // Populate the old cache before replacing the same-length index without
+        // updating composerHeaders. The guarded reader must not trust that cache.
+        assert_eq!(preview_range(&locator, 0, 1)?[0].text_summary, "old");
+        insert_kv(
+            &connection,
+            "composerData:s1",
+            json!({
+                "fullConversationHeadersOnly":[{"bubbleId":"b2","type":1}]
+            }),
+        )?;
+        assert_eq!(
+            load_preview_events_guarded(&locator)?[0].text_summary,
+            "new"
+        );
+        insert_kv(
+            &connection,
+            "bubbleId:s1:b2",
+            json!({"type":1,"text":"now"}),
+        )?;
+        assert_eq!(
+            load_preview_events_guarded(&locator)?[0].text_summary,
+            "now"
+        );
+        assert!(
+            state_db_path(&fixture.root)
+                .with_extension("vscdb-wal")
+                .metadata()?
+                .len()
+                > 32
+        );
         Ok(())
     }
 

@@ -182,6 +182,19 @@ pub fn events(path: &str, cancel: Option<&AtomicBool>) -> AppResult<Vec<PreviewE
     let p = Path::new(path);
     Ok(read(&root_for(p)?, p, cancel)?.1)
 }
+pub(crate) fn preview_files(path: &str) -> AppResult<Vec<PathBuf>> {
+    let path = Path::new(path);
+    let root = root_for(path)?;
+    ro::validate_file(&root, path)?;
+    let id = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| AppError::Path("Cline manifest 路径无效".into()))?;
+    // The parser verifies manifest identity against this filename. Never follow messages_path.
+    let companion = path.with_file_name(format!("{id}.messages.json"));
+    ro::validate_file(&root, &companion)?;
+    Ok(vec![path.into(), companion])
+}
 pub fn preview_range(path: &str, offset: usize, limit: usize) -> AppResult<Vec<PreviewEvent>> {
     Ok(events(path, None)?
         .into_iter()

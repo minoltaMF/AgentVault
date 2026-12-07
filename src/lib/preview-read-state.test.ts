@@ -8,6 +8,10 @@ test("only an explicit backend prefix identifies unavailable files", () => {
   assert.equal(previewReadFailure("network request failed").kind, "failed");
   assert.equal(previewReadFailure("parse error containing [PREVIEW_FILE_UNAVAILABLE]").kind, "failed");
 });
+test("source changes have an explicit state distinct from missing files and read errors", () => {
+  assert.deepEqual(previewReadFailure(new Error("[PREVIEW_SOURCE_CHANGED] rewritten")), { kind: "changed", detail: "rewritten" });
+  assert.equal(previewReadFailure("parser mentioned [PREVIEW_SOURCE_CHANGED]").kind, "failed");
+});
 test("empty transcript is distinct from an empty page or filtered messages", () => {
   assert.match(previewEmptyMessage(0, 0, false), /^空会话/);
   assert.match(previewEmptyMessage(0, 200, false), /^当前页/);

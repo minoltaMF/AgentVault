@@ -279,6 +279,10 @@ pub fn events(path: &str, cancel: Option<&AtomicBool>) -> AppResult<Vec<PreviewE
     let p = Path::new(path);
     Ok(read(&root_for(p)?, p, cancel)?.0)
 }
+pub(crate) fn validate_preview(path: &str) -> AppResult<()> {
+    let path = Path::new(path);
+    ro::validate_file(&root_for(path)?, path)
+}
 pub fn preview_range(path: &str, offset: usize, limit: usize) -> AppResult<Vec<PreviewEvent>> {
     Ok(events(path, None)?
         .into_iter()

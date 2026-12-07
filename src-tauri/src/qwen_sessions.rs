@@ -62,6 +62,10 @@ fn root_for(path: &Path) -> AppResult<PathBuf> {
         .cloned()
         .ok_or_else(|| AppError::Path("请先扫描 Qwen Code 来源".into()))
 }
+pub(crate) fn validate_preview(path: &str) -> AppResult<()> {
+    let path = Path::new(path);
+    ro::validate_file(&root_for(path)?, path)
+}
 fn invalid(message: &str) -> AppError {
     AppError::Other(format!("Qwen Code: {message}"))
 }

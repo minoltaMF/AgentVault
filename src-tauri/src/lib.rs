@@ -42,6 +42,7 @@ pub mod opencode_transfer;
 pub mod path_safety;
 pub mod paths;
 mod pi_sessions;
+pub mod preview_revision;
 pub mod price_config;
 pub mod provenance;
 pub mod provider_sync;
@@ -159,7 +160,9 @@ pub fn run() {
             commands::prune_cursor_residue,
             commands::preview_session_head,
             commands::preview_session_range,
+            commands::preview_session_range_guarded,
             commands::preview_session_user_prompts,
+            commands::preview_session_user_prompts_guarded,
             commands::preview_session_meta,
             commands::list_claude_memory_projects,
             commands::list_claude_memory_files,

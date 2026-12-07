@@ -99,6 +99,7 @@ import { previewWindowStart, findPreviewRowIndex, boundPreviewProcessRows } from
 import { useSettings } from "@/stores/settings";
 import { toast } from "sonner";
 import { previewReadFailure, previewEmptyMessage, type PreviewReadFailure } from "@/lib/preview-read-state";
+import { PreviewSourceGuard } from "@/lib/preview-source-guard";
 
 import { readMemoryPolicy, setMemoryEnabled, clearPreviewMemories } from "@/lib/preview-memory";
 import { readSearchStates, saveSearchState, removeSearchState, type SearchState } from "@/lib/preview-search-state";
@@ -174,16 +175,18 @@ export function PreviewDialog({
   readOnly = readOnly || ["qoder", "workbuddy", "grok", "pi", "dsh", "hermes", "zcode", "qwen", "cline", "copilot", "antigravity"].includes(session?.provider ?? "");
   const rolloutPath = customRolloutPath ?? session?.rollout_path ?? "";
   const provider = session?.provider ?? "codex";
-  const manualDisclosures = useMemo(() => new Map<string, boolean>(), [open, provider, rolloutPath]);
+  const [sourceEpoch, setSourceEpoch] = useState(0);
+  const manualDisclosures = useMemo(() => new Map<string, boolean>(), [open, provider, rolloutPath, sourceEpoch]);
   const positionKey = customRolloutPath ? null : readingPositionKey(provider, rolloutPath);
   const [memoryPolicy, setMemoryPolicy] = useState({ enabled: false, revision: 0 });
   const memoryRevisionRef = useRef(-1);
   const memoryPausedRef = useRef(false);
+  const sourceGuardRef = useRef(new PreviewSourceGuard());
   const [memoryMessage, setMemoryMessage] = useState("");
   const canRemember = useCallback(() => {
     try {
       const policy = readMemoryPolicy(window.localStorage);
-      return policy.enabled && !memoryPausedRef.current && policy.revision === memoryRevisionRef.current;
+      return policy.enabled && !memoryPausedRef.current && !sourceGuardRef.current.changed && policy.revision === memoryRevisionRef.current;
     } catch { return false; }
   }, []);
   const restoreRef = useRef<ReadingPosition | null>(null);
@@ -198,6 +201,8 @@ export function PreviewDialog({
   const captureReadingRef = useRef<() => void>(() => {});
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [readFailure, setReadFailure] = useState<PreviewReadFailure | null>(null);
+  const [ignoreInitialJump, setIgnoreInitialJump] = useState(false);
+  const sourceChanged = readFailure?.kind === "changed";
   const [events, setEvents] = useState<PreviewEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -233,6 +238,7 @@ export function PreviewDialog({
   const [selectionSecondIndex, setSelectionSecondIndex] = useState<number | null>(null);
   const [deleteSelectedTarget, setDeleteSelectedTarget] = useState<{ start: number; end: number } | null>(null);
   const [deletePlan, setDeletePlan] = useState<DeletePlan | null>(null);
+  const deletePlanRequestRef = useRef(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [editHistory, setEditHistory] = useState<EditHistory | null>(null);
   const [prompts, setPrompts] = useState<UserPromptBrief[] | null>(null);
@@ -254,10 +260,10 @@ export function PreviewDialog({
   const jumpSettleRafRef = useRef(0);
   const preferenceSaveRef = useRef<Promise<void>>(Promise.resolve());
   const appSettings = useSettings((state) => state.settings);
-  const canForkSession = !readOnly && provider === "codex" && !customRolloutPath && !!session && !!codexDir;
+  const canForkSession = !sourceChanged && !readOnly && provider === "codex" && !customRolloutPath && !!session && !!codexDir;
   // 备份/导入预览（customRolloutPath）不允许编辑，只能编辑真实会话文件
   const canMutateSession =
-    !readOnly && !customRolloutPath && !!session && !!backupDir && !!rolloutPath;
+    !sourceChanged && !readOnly && !customRolloutPath && !!session && !!backupDir && !!rolloutPath;
   const relatedSubagents = useMemo(() => {
     if (!session || session.provider !== "codex" || customRolloutPath) return [];
     return collectRelatedSubagents(session.id, allSessions);
@@ -332,13 +338,47 @@ export function PreviewDialog({
     [processDefaultCollapsed],
   );
 
+  const invalidateSource = useCallback((failure: PreviewReadFailure) => {
+    setIgnoreInitialJump(true);
+    sourceGuardRef.current.invalidate();
+    generationRef.current += 1;
+    contextRequestRef.current += 1;
+    if (continuousRef.current) continuousRef.current.cancelled = true;
+    continuousRef.current = null;
+    setContinuousBusy(false); setContinuousStatus(null);
+    setContextRead(null); setSearchPageRead(null);
+    loadingRef.current = false; loadingAllRef.current = false;
+    setLoading(false); setLoadingAll(false);
+    doneRef.current = true; setDone(true);
+    restoreRef.current = null; restoreSearchRef.current = null;
+    pendingJumpRef.current = null;
+    if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
+    if (jumpSettleRafRef.current) cancelAnimationFrame(jumpSettleRafRef.current);
+    jumpSettleRafRef.current = 0;
+    setSearchHit(null); setRestoreOccurrence(null); setReadingNotice("");
+    setContextExpansion({ key: "", before: 0, after: 0 });
+    setGapExpansion({ key: "", indices: [] });
+    setPrompts(null); setTotalEvents(0); setActiveTimelineIndex(null);
+    setIsSelecting(false); setSelectionFirstIndex(null); setSelectionSecondIndex(null);
+    setForkTarget(null); setEditTarget(null); setDeleteTarget(null);
+    setDeleteSelectedTarget(null); setDeletePlan(null); setHistoryOpen(false);
+    setReadFailure(failure);
+  }, []);
+
   const readWindow = useCallback(async (start: number, count: number, replace: boolean, canAccept: () => boolean = () => true) => {
+    if (sourceGuardRef.current.changed) return null;
     const generation = generationRef.current;
     loadingRef.current = true;
     setLoading(true);
     try {
-      let next = await api.previewRange(provider, rolloutPath, start, count);
-      if (generation !== generationRef.current || !canAccept()) return null;
+      const readPage = async (offset: number) => {
+        const request = sourceGuardRef.current.request();
+        const result = await api.previewRangeGuarded(provider, rolloutPath, offset, count, request.expectedRevision);
+        if (generation !== generationRef.current || !canAccept() || !sourceGuardRef.current.accept(request, result.revision)) return null;
+        return result.data;
+      };
+      let next = await readPage(start);
+      if (next === null || generation !== generationRef.current || !canAccept()) return null;
       if (!canRemember()) {
         restoreRef.current = null;
         restoreSearchRef.current = null;
@@ -359,8 +399,8 @@ export function PreviewDialog({
           start = 0;
           newestFirstRef.current = false;
           setNewestFirst(false);
-          next = await api.previewRange(provider, rolloutPath, 0, count);
-          if (generation !== generationRef.current || !canAccept()) return null;
+          next = await readPage(0);
+          if (next === null) return null;
           setRestoreOccurrence(null);
           if (canRemember()) setReadingNotice(restoreSearchRef.current ? "原搜索命中已变化，保留搜索词并从最早一页重新搜索" : "原阅读位置已变化，已从最早位置打开");
         }
@@ -368,7 +408,7 @@ export function PreviewDialog({
       restoreSearchRef.current = null;
       if (generation !== generationRef.current || !canAccept()) return null;
       if (!replace && start < startOffsetRef.current && next.length !== count) {
-        throw new Error("会话在读取期间发生变化，请重新打开预览");
+        throw new Error("[PREVIEW_SOURCE_CHANGED] 会话在读取期间发生变化，请安全刷新正文");
       }
       tailReachedRef.current = previewTailReached(tailReachedRef.current, replace, start < startOffsetRef.current, next.length, count);
       if (replace) {
@@ -391,14 +431,18 @@ export function PreviewDialog({
       setDone(finished);
       return next;
     } catch (error) {
-      if (generation === generationRef.current && canAccept()) {
+      if (generation === generationRef.current) {
+        const failure = previewReadFailure(error);
+        // Cancellation rejects the page, but a verified change still applies to this source.
+        if (failure.kind === "changed") { invalidateSource(failure); return null; }
+        if (!canAccept()) return null;
         restoreRef.current = null;
         restoreSearchRef.current = null;
         setRestoreOccurrence(null);
         pendingJumpRef.current = null;
         doneRef.current = true;
         setDone(true);
-        setReadFailure(previewReadFailure(error));
+        setReadFailure(failure);
       }
       return null;
     } finally {
@@ -407,7 +451,7 @@ export function PreviewDialog({
         setLoading(false);
       }
     }
-  }, [provider, rolloutPath, canRemember]);
+  }, [provider, rolloutPath, canRemember, invalidateSource]);
 
   const cancelMemoryRestore = useCallback(() => {
     restoreRef.current = null;
@@ -511,6 +555,7 @@ export function PreviewDialog({
   }, [readWindow, rolloutPath, waitForIdle]);
 
   const navigateEdge = useCallback(async (latest: boolean) => {
+    if (sourceGuardRef.current.changed) return;
     contextRequestRef.current += 1;
     if (continuousRef.current) continuousRef.current.cancelled = true;
     setContinuousBusy(false); setContinuousStatus(null);
@@ -520,26 +565,41 @@ export function PreviewDialog({
     loadingRef.current = true;
     setLoading(true);
     try {
-      const count = latest ? (totalEvents || (await api.previewUserPrompts(provider, rolloutPath)).total_events) : 0;
+      let count = latest ? totalEvents : 0;
+      if (latest && !count) {
+        const request = sourceGuardRef.current.request();
+        const result = await api.previewUserPromptsGuarded(provider, rolloutPath, request.expectedRevision);
+        if (generation !== generationRef.current || !sourceGuardRef.current.accept(request, result.revision)) return;
+        count = result.data.total_events;
+      }
       if (generation !== generationRef.current) return;
       newestFirstRef.current = latest;
-      setNewestFirst(latest);
       pendingJumpRef.current = null;
+      const page = await readWindow(latest ? Math.max(0, count - PAGE) : 0, PAGE, true);
+      if (generation !== generationRef.current) return;
+      if (!page) {
+        newestFirstRef.current = newestFirst;
+        return;
+      }
+      setNewestFirst(latest);
       forgetSearch();
       setFilter("");
-      if (await readWindow(latest ? Math.max(0, count - PAGE) : 0, PAGE, true)
-          && generation === generationRef.current) viewportRef.current?.scrollTo({ top: 0 });
+      viewportRef.current?.scrollTo({ top: 0 });
     } catch (error) {
-      if (generation === generationRef.current) { setReadFailure(previewReadFailure(error)); doneRef.current = true; setDone(true); }
+      if (generation === generationRef.current) {
+        const failure = previewReadFailure(error);
+        if (failure.kind === "changed") invalidateSource(failure);
+        else { setReadFailure(failure); doneRef.current = true; setDone(true); }
+      }
     } finally {
       if (generation === generationRef.current) {
         loadingRef.current = false;
         setLoading(false);
       }
     }
-  }, [provider, readWindow, rolloutPath, totalEvents, waitForIdle, forgetSearch]);
+  }, [provider, readWindow, rolloutPath, totalEvents, newestFirst, waitForIdle, forgetSearch, invalidateSource]);
 
-  /** 拉取全量用户提问（时间线数据）；属于增强功能，失败时静默降级为无时间线 */
+  /** Ordinary timeline failures degrade gracefully; a source mismatch invalidates all readers. */
   const loadPrompts = useCallback(async () => {
     const generation = generationRef.current;
     if (!rolloutPath) {
@@ -548,19 +608,25 @@ export function PreviewDialog({
       return;
     }
     try {
-      const list = await api.previewUserPrompts(provider, rolloutPath);
-      if (generation !== generationRef.current) return;
+      const request = sourceGuardRef.current.request();
+      const result = await api.previewUserPromptsGuarded(provider, rolloutPath, request.expectedRevision);
+      if (generation !== generationRef.current || !sourceGuardRef.current.accept(request, result.revision)) return;
+      const list = result.data;
       setPrompts(list.prompts);
       setTotalEvents(list.total_events);
-    } catch {
+    } catch (error) {
       if (generation !== generationRef.current) return;
+      const failure = previewReadFailure(error);
+      if (failure.kind === "changed") { invalidateSource(failure); return; }
       setPrompts(null);
       setTotalEvents(0);
     }
-  }, [provider, rolloutPath]);
+  }, [provider, rolloutPath, invalidateSource]);
 
   const resetAndReload = useCallback(() => {
     generationRef.current += 1;
+    setSourceEpoch(epoch => epoch + 1);
+    sourceGuardRef.current.reset();
     contextRequestRef.current += 1;
     if (continuousRef.current) continuousRef.current.cancelled = true;
     setContinuousBusy(false); setContinuousStatus(null);
@@ -585,6 +651,11 @@ export function PreviewDialog({
     loadingRef.current = false;
     offsetRef.current = 0;
     pendingJumpRef.current = null;
+    if (jumpSettleRafRef.current) cancelAnimationFrame(jumpSettleRafRef.current);
+    jumpSettleRafRef.current = 0;
+    setIsSelecting(false); setSelectionFirstIndex(null); setSelectionSecondIndex(null);
+    setForkTarget(null); setEditTarget(null); setDeleteTarget(null);
+    setDeleteSelectedTarget(null); setDeletePlan(null);
     setActiveTimelineIndex(null);
     setPrompts(null);
     setTotalEvents(0);
@@ -600,9 +671,21 @@ export function PreviewDialog({
     void loadPrompts();
   }, [loadMore, loadPrompts, readWindow]);
 
+  const safeRefresh = useCallback(() => {
+    // Never apply a persisted anchor from the old source to the refreshed version.
+    setIgnoreInitialJump(true);
+    restoreRef.current = null;
+    restoreSearchRef.current = null;
+    if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
+    setHistoryOpen(false);
+    resetAndReload();
+    viewportRef.current?.scrollTo({ top: 0 });
+  }, [resetAndReload]);
+
   useEffect(() => {
     if (!open) return;
     if (!rolloutPath) { setReadFailure({ kind: "unavailable", detail: "会话缺少原生文件路径，请返回列表刷新来源。" }); return; }
+    setIgnoreInitialJump(false);
     setFilter("");
     setIsSelecting(false);
     setSelectionFirstIndex(null);
@@ -635,6 +718,7 @@ export function PreviewDialog({
       captureReadingRef.current();
       if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
       generationRef.current += 1;
+      sourceGuardRef.current.reset();
       if (continuousRef.current) continuousRef.current.cancelled = true;
     };
   }, [open, rolloutPath, positionKey, initialJump, resetAndReload]);
@@ -650,8 +734,8 @@ export function PreviewDialog({
   const searchProjection = useMemo(() => createPreviewSearchProjection(), [open, provider, rolloutPath]);
 
   const isEligibleEvent = useCallback((event: PreviewEvent) => !onlyMsg ||
-    (isConversationMessage(event) && isVisibleConversationEvent(event, timelineIndexSet, initialJump?.eventIndex ?? null)),
-  [onlyMsg, timelineIndexSet, initialJump?.eventIndex]);
+    (isConversationMessage(event) && isVisibleConversationEvent(event, timelineIndexSet, ignoreInitialJump ? null : initialJump?.eventIndex ?? null)),
+  [onlyMsg, timelineIndexSet, initialJump?.eventIndex, ignoreInitialJump]);
   const { eligibleEvents, eligibleIndices, matchingEvents } = useMemo(
     () => searchProjection.select(events, normalizedFilter, isEligibleEvent),
     [searchProjection, events, normalizedFilter, isEligibleEvent]);
@@ -664,9 +748,9 @@ export function PreviewDialog({
     const indices = normalizedFilter ? matchingEvents.map(event => event.index) : [];
     return newestFirst ? indices.reverse() : indices;
   }, [matchingEvents, newestFirst, normalizedFilter]);
-  const activeSearchHit = selectPreviewSearchHit(searchHitIndices,
+  const activeSearchHit = sourceChanged ? null : selectPreviewSearchHit(searchHitIndices,
     searchHit?.query === normalizedFilter ? searchHit.index : null,
-    initialJump?.query.trim().toLowerCase() === normalizedFilter ? initialJump.eventIndex : null);
+    !ignoreInitialJump && initialJump?.query.trim().toLowerCase() === normalizedFilter ? initialJump.eventIndex : null);
   const contextKey = JSON.stringify([open, rolloutPath, normalizedFilter, activeSearchHit, onlyMsg]);
   const context = useMemo(() => previewSearchContext(eligibleIndices, activeSearchHit,
     contextExpansion.key === contextKey ? contextExpansion.before : 0,
@@ -810,11 +894,11 @@ export function PreviewDialog({
   }, [rows, virtualizer, normalizedFilter, occurrences.index]);
 
   useEffect(() => {
-    if (!open || !rolloutPath || !initialJump) return;
+    if (!open || !rolloutPath || !initialJump || ignoreInitialJump) return;
     setFilter(initialJump.query);
     pendingJumpRef.current = initialJump.eventIndex;
     void loadUpTo(initialJump.eventOffset);
-  }, [initialJump, loadUpTo, open, rolloutPath]);
+  }, [initialJump, loadUpTo, open, rolloutPath, ignoreInitialJump]);
 
   const scrollSearchRef = useRef(scrollPendingIntoView);
   useEffect(() => { scrollSearchRef.current = scrollPendingIntoView; }, [scrollPendingIntoView]);
@@ -828,7 +912,7 @@ export function PreviewDialog({
   }, [activeSearchHit, normalizedFilter, occurrences.index, open, loading, loadingAll, continuousBusy, searchUpdating]);
 
   const navigateSearchHit = (direction: 1 | -1) => {
-    if (loading || loadingAll || continuousBusy || searchUpdating) return;
+    if (sourceGuardRef.current.changed || loading || loadingAll || continuousBusy || searchUpdating) return;
     setRestoreOccurrence(null);
     const index = stepPreviewSearchHit(searchHitIndices, activeSearchHit, direction);
     if (index !== null) {
@@ -856,7 +940,7 @@ export function PreviewDialog({
     !!readFailure, loading || loadingAll || continuousBusy || searchUpdating, searchHitIndices.length, PAGE);
   const currentSearchPageRead = searchPageRead?.key === gapKey ? searchPageRead : null;
   const searchUntilHit = async (direction: "before" | "after") => {
-    if (!normalizedFilter || loadingRef.current || loadingAllRef.current || continuousRef.current || searchUpdating) return;
+    if (sourceGuardRef.current.changed || !normalizedFilter || loadingRef.current || loadingAllRef.current || continuousRef.current || searchUpdating) return;
     const controller = { cancelled: false };
     continuousRef.current = controller;
     const generation = generationRef.current;
@@ -893,7 +977,7 @@ export function PreviewDialog({
     }
   };
   const continueSearch = async (direction: "before" | "after") => {
-    if (!normalizedFilter || loadingRef.current || loadingAllRef.current || !!continuousRef.current || searchUpdating) return;
+    if (sourceGuardRef.current.changed || !normalizedFilter || loadingRef.current || loadingAllRef.current || !!continuousRef.current || searchUpdating) return;
     const page = direction === "before" ? searchScope.before : searchScope.after;
     if (!page) return;
     const request = ++contextRequestRef.current;
@@ -931,7 +1015,7 @@ export function PreviewDialog({
   };
 
   const expandSearchGap = (beforeIndex: number) => {
-    if (loadingRef.current || loadingAllRef.current || !!continuousRef.current || searchUpdating) return;
+    if (sourceGuardRef.current.changed || loadingRef.current || loadingAllRef.current || !!continuousRef.current || searchUpdating) return;
     const gap = searchGaps.get(beforeIndex);
     if (!gap) return;
     const added = gapExpansionIndices(gap);
@@ -1103,7 +1187,7 @@ export function PreviewDialog({
           searchInputRef.current?.select();
         } else if (shortcut === "next-message" || shortcut === "previous-message") {
           navigateSearchHit(shortcut === "next-message" ? 1 : -1);
-        } else if (!loading && !loadingAll && !continuousBusy && !searchUpdating && occurrences.total > 1) {
+        } else if (!sourceGuardRef.current.changed && !loading && !loadingAll && !continuousBusy && !searchUpdating && occurrences.total > 1) {
           occurrences.step(shortcut === "next-occurrence" ? 1 : -1);
         }
         return;
@@ -1211,6 +1295,7 @@ export function PreviewDialog({
   };
 
   const confirmForkAt = async () => {
+    if (sourceGuardRef.current.changed) return;
     if (!session || !codexDir || !rolloutPath || !forkTarget) return;
     setForking(true);
     try {
@@ -1242,6 +1327,7 @@ export function PreviewDialog({
   };
 
   const confirmEdit = async () => {
+    if (sourceGuardRef.current.changed) return;
     if (!session || !backupDir || !rolloutPath || !editTarget) return;
     setMutating(true);
     try {
@@ -1275,18 +1361,23 @@ export function PreviewDialog({
 
   const requestDeleteAt = (event: PreviewEvent) => {
     if (!canMutateSession || !rolloutPath) return;
+    const request = sourceGuardRef.current.request();
+    const sequence = ++deletePlanRequestRef.current;
+    const accepts = () => sequence === deletePlanRequestRef.current && sourceGuardRef.current.isCurrent(request);
     setDeletePlan(null);
     setDeleteTarget(event);
     api
       .planSessionEventDeletion(provider, rolloutPath, [event.index])
-      .then(setDeletePlan)
+      .then(plan => { if (accepts()) setDeletePlan(plan); })
       .catch((e: any) => {
+        if (!accepts()) return;
         toast.error("生成删除计划失败", { description: String(e?.message ?? e) });
         setDeleteTarget(null);
       });
   };
 
   const confirmDelete = async () => {
+    if (sourceGuardRef.current.changed) return;
     if (!session || !backupDir || !rolloutPath || !deleteTarget) return;
     setMutating(true);
     try {
@@ -1315,6 +1406,9 @@ export function PreviewDialog({
 
   const requestDeleteSelected = () => {
     if (!canMutateSession || !rolloutPath || selectionFirstIndex === null || selectionSecondIndex === null) return;
+    const request = sourceGuardRef.current.request();
+    const sequence = ++deletePlanRequestRef.current;
+    const accepts = () => sequence === deletePlanRequestRef.current && sourceGuardRef.current.isCurrent(request);
     const start = Math.min(selectionFirstIndex, selectionSecondIndex);
     const end = Math.max(selectionFirstIndex, selectionSecondIndex);
     setDeletePlan(null);
@@ -1324,14 +1418,16 @@ export function PreviewDialog({
       .map((e) => e.index);
     api
       .planSessionEventDeletion(provider, rolloutPath, indices)
-      .then(setDeletePlan)
+      .then(plan => { if (accepts()) setDeletePlan(plan); })
       .catch((e: any) => {
+        if (!accepts()) return;
         toast.error("生成删除计划失败", { description: String(e?.message ?? e) });
         setDeleteSelectedTarget(null);
       });
   };
 
   const confirmDeleteSelected = async () => {
+    if (sourceGuardRef.current.changed) return;
     if (!session || !backupDir || !rolloutPath || !deleteSelectedTarget) return;
     setMutating(true);
     try {
@@ -1366,6 +1462,7 @@ export function PreviewDialog({
   };
 
   const loadEditHistory = useCallback(async () => {
+    const request = sourceGuardRef.current.request();
     if (!session || !backupDir || !rolloutPath) return;
     try {
       const h = await api.sessionEditHistory({
@@ -1374,8 +1471,9 @@ export function PreviewDialog({
         session_id: session.id,
         backup_dir: backupDir,
       });
-      setEditHistory(h);
+      if (sourceGuardRef.current.isCurrent(request)) setEditHistory(h);
     } catch (e: any) {
+      if (!sourceGuardRef.current.isCurrent(request)) return;
       toast.error("读取编辑历史失败", { description: String(e?.message ?? e) });
     }
   }, [backupDir, provider, rolloutPath, session]);
@@ -1387,6 +1485,7 @@ export function PreviewDialog({
   };
 
   const undoLastEdit = async () => {
+    if (sourceGuardRef.current.changed) return;
     if (!session || !backupDir || !rolloutPath) return;
     setMutating(true);
     try {
@@ -1408,6 +1507,7 @@ export function PreviewDialog({
   };
 
   const restoreSnapshot = async (name: string) => {
+    if (sourceGuardRef.current.changed) return;
     if (!session || !backupDir || !rolloutPath) return;
     setMutating(true);
     try {
@@ -1541,21 +1641,21 @@ export function PreviewDialog({
                 <p className="mt-3 text-muted-foreground">首尾循环，仅查找已加载范围。本条仅定位已展开正文。弹出面板内不触发；其他编辑框中不使用 F3。部分键盘需配合 Fn 键。</p>
               </PopoverContent>
             </Popover>
-            {filter.trim() && <div className="flex flex-wrap items-center gap-1.5 text-xs" aria-label="正文命中导航">
+            {filter.trim() && !sourceChanged && <div className="flex flex-wrap items-center gap-1.5 text-xs" aria-label="正文命中导航">
               <span role="status" aria-live="polite" className="tabular-nums">
                 {searchUpdating ? "更新命中…" : `${activeSearchHit === null ? 0 : searchHitIndices.indexOf(activeSearchHit) + 1} / ${searchHitIndices.length} 条命中消息`}
               </span>
               <Button variant="outline" size="sm" className="h-8 text-xs" aria-label="上一处命中" aria-keyshortcuts="Shift+F3" title="上一条命中消息（Shift+F3；搜索框中 Shift+Enter），首尾循环"
-                disabled={loading || loadingAll || continuousBusy || searchUpdating || searchHitIndices.length < 2} onClick={() => navigateSearchHit(-1)}>上条</Button>
+                disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating || searchHitIndices.length < 2} onClick={() => navigateSearchHit(-1)}>上条</Button>
               <Button variant="outline" size="sm" className="h-8 text-xs" aria-label="下一处命中" aria-keyshortcuts="F3" title="下一条命中消息（F3；搜索框中 Enter），首尾循环"
-                disabled={loading || loadingAll || continuousBusy || searchUpdating || searchHitIndices.length < 2} onClick={() => navigateSearchHit(1)}>下条</Button>
+                disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating || searchHitIndices.length < 2} onClick={() => navigateSearchHit(1)}>下条</Button>
               <span className="border-l pl-2 tabular-nums" role="status" aria-live="polite" aria-label="本条关键词命中">
                 {searchUpdating ? "更新定位…" : `本条 ${occurrences.total ? occurrences.index + 1 : 0} / ${occurrences.total} 处`}
               </span>
               <Button variant="outline" size="sm" className="h-8 text-xs" aria-label="本条上一处" title="当前消息内上一处关键词（搜索框中 Alt+Shift+Enter），首尾循环"
-                disabled={loading || loadingAll || continuousBusy || searchUpdating || occurrences.total < 2} onClick={() => occurrences.step(-1)}>上一处</Button>
+                disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating || occurrences.total < 2} onClick={() => occurrences.step(-1)}>上一处</Button>
               <Button variant="outline" size="sm" className="h-8 text-xs" aria-label="本条下一处" title="当前消息内下一处关键词（搜索框中 Alt+Enter），首尾循环"
-                disabled={loading || loadingAll || continuousBusy || searchUpdating || occurrences.total < 2} onClick={() => occurrences.step(1)}>下一处</Button>
+                disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating || occurrences.total < 2} onClick={() => occurrences.step(1)}>下一处</Button>
               <Popover key={gapKey}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" aria-label="上下文与搜索选项">
@@ -1566,26 +1666,26 @@ export function PreviewDialog({
                   <p className="mb-2 font-medium">上下文与间隔</p>
                   <div className="flex flex-wrap items-center gap-1.5" aria-label="命中上下文">
                     <Button variant="outline" size="sm" className="h-8 text-xs" aria-label="展开前 3 条上下文" title="按时间顺序展开更早的消息；不足时最多读取相邻一页"
-                      disabled={loading || loadingAll || continuousBusy || searchUpdating || activeSearchHit === null || (!context.remainingBefore && !contextBeforePage)} onClick={() => void changeContext("before")}>{!context.remainingBefore && contextBeforePage ? "加载更早一页" : "前 3 条"}</Button>
+                      disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating || activeSearchHit === null || (!context.remainingBefore && !contextBeforePage)} onClick={() => void changeContext("before")}>{!context.remainingBefore && contextBeforePage ? "加载更早一页" : "前 3 条"}</Button>
                     <Button variant="outline" size="sm" className="h-8 text-xs" aria-label="展开后 3 条上下文" title="按时间顺序展开更晚的消息；不足时最多读取相邻一页"
-                      disabled={loading || loadingAll || continuousBusy || searchUpdating || activeSearchHit === null || (!context.remainingAfter && !contextAfterPage)} onClick={() => void changeContext("after")}>{!context.remainingAfter && contextAfterPage ? "加载更晚一页" : "后 3 条"}</Button>
+                      disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating || activeSearchHit === null || (!context.remainingAfter && !contextAfterPage)} onClick={() => void changeContext("after")}>{!context.remainingAfter && contextAfterPage ? "加载更晚一页" : "后 3 条"}</Button>
                     <span role="status" aria-label="上下文范围" className="text-muted-foreground">前 {context.before} / 后 {context.after} 条 · 已加载范围</span>
                     {(context.before > 0 || context.after > 0) && <Button variant="ghost" size="sm" className="h-8 text-xs"
-                      disabled={loading || loadingAll || continuousBusy || searchUpdating} onClick={() => void changeContext("collapse")}>收起上下文</Button>}
+                      disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating} onClick={() => void changeContext("collapse")}>收起上下文</Button>}
                     {currentContextRead && <span role="status" aria-label="上下文读取状态" className="text-muted-foreground">
                       {currentContextRead.status === "loading" ? "正在读取相邻页…" : currentContextRead.status === "failed" ? "读取失败，已保留当前命中" : "已读取一页；仅展开符合当前筛选的相邻消息"}
                     </span>}
                     {currentContextRead?.status === "failed" && <Button variant="outline" size="sm" className="h-8 text-xs"
-                      disabled={loading || loadingAll || continuousBusy || searchUpdating} onClick={() => void changeContext(currentContextRead.direction)}>重试上下文读取</Button>}
+                      disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating} onClick={() => void changeContext(currentContextRead.direction)}>重试上下文读取</Button>}
                   </div>
                   <span className="mt-3 block text-muted-foreground" title="本条计数仅包含已展开正文，折叠区域展开后更新；跨格式的同一匹配只计一次">本条按已展开正文定位</span>
                   <span className="mt-1 block text-muted-foreground">{previewSearchScope(startOffsetRef.current, offsetRef.current, totalEvents, newestFirst, done, !!readFailure)} · 每条消息计一次</span>
                   {gapExpansion.key === gapKey && gapExpansion.indices.length > 0 && <Button variant="ghost" size="sm" className="h-8 text-xs"
-                    disabled={loading || loadingAll || continuousBusy || searchUpdating} onClick={collapseSearchGaps}>收起已展开间隔</Button>}
+                    disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating} onClick={collapseSearchGaps}>收起已展开间隔</Button>}
                 </PopoverContent>
               </Popover>
               <Button variant="ghost" size="sm" className="h-8 text-xs" aria-label="返回当前命中"
-                  disabled={loading || loadingAll || continuousBusy || searchUpdating || activeSearchHit === null} onClick={returnToSearchHit}>返回命中</Button>
+                  disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating || activeSearchHit === null} onClick={returnToSearchHit}>返回命中</Button>
               {currentContextRead?.status === "loading" && <span role="status">正在读取上下文…</span>}
               {currentContextRead?.status === "failed" && <span role="status" className="text-destructive">上下文读取失败，可在选项中重试</span>}
               <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => changeSearchQuery("")}>清除搜索</Button>
@@ -1634,20 +1734,20 @@ export function PreviewDialog({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="outline" size="sm" className="h-8 text-xs" disabled={loading || loadingAll || continuousBusy}
+            <Button variant="outline" size="sm" className="h-8 text-xs" disabled={sourceChanged || loading || loadingAll || continuousBusy}
               onClick={() => void navigateEdge(!newestFirst)} aria-label="切换对话排序">
               {newestFirst ? "最新在前 ↓" : "最早在前 ↑"}
             </Button>
-            <Button variant="ghost" size="sm" className="h-8 text-xs" disabled={loading || loadingAll || continuousBusy}
+            <Button variant="ghost" size="sm" className="h-8 text-xs" disabled={sourceChanged || loading || loadingAll || continuousBusy}
               onClick={() => void navigateEdge(false)}>最早</Button>
-            <Button variant="ghost" size="sm" className="h-8 text-xs" disabled={loading || loadingAll || continuousBusy}
+            <Button variant="ghost" size="sm" className="h-8 text-xs" disabled={sourceChanged || loading || loadingAll || continuousBusy}
               onClick={() => void navigateEdge(true)}>最新</Button>
             {events.length > 0 && (startOffsetRef.current > 0 || !done) && (
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 border-border/70 bg-muted/30 px-2.5 text-xs font-normal hover:bg-muted/50"
-                disabled={loading || loadingAll || continuousBusy}
+                disabled={sourceChanged || loading || loadingAll || continuousBusy}
                 onClick={() => void loadAll()}
               >
                 {loadingAll ? (
@@ -1729,6 +1829,8 @@ export function PreviewDialog({
                 {memoryMessage && <p role="status">{memoryMessage}</p>}
               </PopoverContent>
             </Popover>
+            {!readFailure && <Button variant="ghost" size="sm" className="h-8 text-xs" disabled={!rolloutPath || mutating || forking}
+              title="保留搜索词，从最早位置重新读取正文和时间线" onClick={safeRefresh}>安全刷新</Button>}
             <PreviewToolbarActions
               hasSession={!!session}
               canCopyResume={!["qoder", "workbuddy", "grok", "pi", "dsh", "hermes", "zcode", "qwen", "cline", "copilot", "antigravity"].includes(provider)}
@@ -1742,16 +1844,16 @@ export function PreviewDialog({
           </div>
         </DialogHeader>
 
-        {filter.trim() && <div className="shrink-0 border-b px-6 py-2 text-xs" aria-label="正文搜索范围">
+        {filter.trim() && !sourceChanged && <div className="shrink-0 border-b px-6 py-2 text-xs" aria-label="正文搜索范围">
           <p role="status" aria-live="polite">{searchScope.result} · {searchScope.range} · {onlyMsg ? "仅对话消息" : "全部事件"}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground">{searchScope.before ? "前方未读" : "已到开头"} · {searchScope.after ? "后方未读或待确认末尾" : "已到末尾"}</span>
-            {searchScope.before && <Button variant="outline" size="sm" className="h-7 text-xs" disabled={loading || loadingAll || continuousBusy || searchUpdating}
+            {searchScope.before && <Button variant="outline" size="sm" className="h-7 text-xs" disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating}
               onClick={() => void continueSearch("before")}>{currentSearchPageRead?.status === "failed" && currentSearchPageRead.direction === "before" ? "重试向前查找" : "向前查找一页"}</Button>}
-            {searchScope.after && <Button variant="outline" size="sm" className="h-7 text-xs" disabled={loading || loadingAll || continuousBusy || searchUpdating}
+            {searchScope.after && <Button variant="outline" size="sm" className="h-7 text-xs" disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating}
               onClick={() => void continueSearch("after")}>{currentSearchPageRead?.status === "failed" && currentSearchPageRead.direction === "after" ? "重试向后查找" : "向后查找一页"}</Button>}
             {!continuousBusy && (searchScope.before || searchScope.after) && <Popover>
-              <PopoverTrigger asChild><Button variant="outline" size="sm" className="h-7 text-xs" disabled={loading || loadingAll || searchUpdating}>连续查找</Button></PopoverTrigger>
+              <PopoverTrigger asChild><Button variant="outline" size="sm" className="h-7 text-xs" disabled={sourceChanged || loading || loadingAll || searchUpdating}>连续查找</Button></PopoverTrigger>
               <PopoverContent align="start" className="w-64 max-w-[calc(100vw-2rem)] space-y-2 p-3 text-xs" aria-label="连续查找方向">
                 <p>从已加载边界继续，按时间顺序读取；找到新命中或到达边界即停止。</p>
                 <div className="flex flex-wrap gap-2">
@@ -1764,18 +1866,18 @@ export function PreviewDialog({
             {currentSearchPageRead?.status === "failed" && <span role="status" className="text-destructive">本页读取失败，已保留此前内容。</span>}
           </div>
           {continuousStatus?.key === gapKey && <p role="status" aria-live="polite" className="mt-1">{continuousStatus.text}</p>}
-          <p className="mt-1 text-muted-foreground">每页最多 200 条原始事件，连续查找需主动开启，可随时取消；已发出的读取仍需结束。结果按当前筛选及已读取内容计算，原会话变化后请重新读取。</p>
+          <p className="mt-1 text-muted-foreground">每页最多 200 条原始事件，连续查找需主动开启，可随时取消；已发出的读取仍需结束。读取时校验来源版本；检测到变化会停止，安全刷新后继续。</p>
         </div>}
         {readingNotice && !readFailure && <div role="status" className="flex shrink-0 flex-wrap items-center gap-2 border-b px-6 py-2 text-xs text-muted-foreground">
           <span>{readingNotice}</span>
-          <Button variant="ghost" size="sm" disabled={loading || loadingAll || continuousBusy} onClick={() => { setReadingNotice(""); void navigateEdge(false); }}>从最早位置阅读</Button>
+          <Button variant="ghost" size="sm" disabled={sourceChanged || loading || loadingAll || continuousBusy} onClick={() => { setReadingNotice(""); void navigateEdge(false); }}>从最早位置阅读</Button>
         </div>}
         {readFailure && <div role="alert" className="shrink-0 space-y-2 border-b px-6 py-3 text-sm">
-          <p className="font-medium text-destructive">{readFailure.kind === "unavailable" ? "会话文件已失效" : "正文读取失败"}</p>
-          <p className="text-xs text-muted-foreground">{readFailure.kind === "unavailable" ? "文件可能已移动、删除或不再是可读取的会话文件。请检查来源；文件恢复后可重试。" : "可能存在权限、文件内容或连接问题，请查看错误详情后重试。"}{events.length > 0 ? " 下方仅保留此前已读取的部分内容，不代表完整会话。" : " 这不表示会话为空。"}</p>
-          <details className="text-xs"><summary className="cursor-pointer">读取错误详情</summary><p className="max-h-24 overflow-auto whitespace-pre-wrap break-all">{readFailure.detail}</p></details>
-          <Button size="sm" variant="outline" disabled={loading || loadingAll || continuousBusy || !rolloutPath} onClick={resetAndReload}>{loading ? "正在重试…" : "重新读取正文"}</Button>
-          <span className="ml-2 text-xs text-muted-foreground">从最早位置重新读取，不修改原文件。</span>
+          <p className="font-medium text-destructive">{sourceChanged ? "正文来源已变化" : readFailure.kind === "unavailable" ? "会话文件已失效" : "正文读取失败"}</p>
+          <p className="text-xs text-muted-foreground">{sourceChanged ? "已停止加载。安全刷新会保留搜索词，并重新读取正文和时间线。" : readFailure.kind === "unavailable" ? "文件可能已移动、删除或不再是可读取的会话文件。请检查来源；文件恢复后可重试。" : "可能存在权限、文件内容或连接问题，请查看错误详情后重试。"}{events.length > 0 ? " 下方为此前已读取的内容。" : null}</p>
+          <details className="text-xs"><summary className="cursor-pointer">{sourceChanged ? "来源详情" : "读取错误详情"}</summary><p className="max-h-24 overflow-auto whitespace-pre-wrap break-all">{readFailure.detail}</p></details>
+          <Button size="sm" variant="outline" disabled={!rolloutPath || mutating || forking} onClick={safeRefresh}>{sourceChanged ? "安全刷新正文" : "重新读取正文"}</Button>
+          <span className="ml-2 text-xs text-muted-foreground">从最早位置重新读取。</span>
         </div>}
         <div className="relative min-h-0 flex-1">
           <ScrollArea
@@ -1798,7 +1900,7 @@ export function PreviewDialog({
               )}
 
               {startOffsetRef.current > 0 && !newestFirst && !normalizedFilter && (
-                <Button variant="outline" size="sm" disabled={loading || loadingAll || continuousBusy}
+                <Button variant="outline" size="sm" disabled={sourceChanged || loading || loadingAll || continuousBusy}
                   onClick={() => { void readWindow(Math.max(0, startOffsetRef.current - PAGE), PAGE, true); }}>
                   查看前一页
                 </Button>
@@ -1817,7 +1919,7 @@ export function PreviewDialog({
                   <span className="text-[11px]">已加载 · 符合当前筛选</span>
                   <Button variant="outline" size="sm" className="h-7 text-xs"
                     aria-label={`展开间隔中的 ${Math.min(20, gap.indices.length)} 条消息`}
-                    disabled={loading || loadingAll || continuousBusy || searchUpdating} onClick={() => expandSearchGap(row.event.index)}>展开 {Math.min(20, gap.indices.length)} 条</Button>
+                    disabled={sourceChanged || loading || loadingAll || continuousBusy || searchUpdating} onClick={() => expandSearchGap(row.event.index)}>展开 {Math.min(20, gap.indices.length)} 条</Button>
                 </div>}
                 {row.type === "process" ? (
                   <ProcessTurnGroup
@@ -1994,6 +2096,7 @@ export function PreviewDialog({
         plan: deletePlan,
         running: mutating,
         onClose: () => {
+          deletePlanRequestRef.current += 1;
           setDeleteTarget(null);
           setDeletePlan(null);
         },
@@ -2004,6 +2107,7 @@ export function PreviewDialog({
         plan: deletePlan,
         running: mutating,
         onClose: () => {
+          deletePlanRequestRef.current += 1;
           setDeleteSelectedTarget(null);
           setDeletePlan(null);
         },

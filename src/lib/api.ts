@@ -1,4 +1,5 @@
 import type { UsageScope, UsageStatus, UsageCacheStatus } from "./session-usage";
+import type { RevisionedPreview } from "./preview-source-guard";
 import { invoke } from "@tauri-apps/api/core";
 import { copyText } from "@/lib/clipboard";
 import { isTauriRuntime, isWebRuntime, webuiApiToken } from "@/lib/runtime";
@@ -1181,6 +1182,10 @@ export const api = {
     invokeCommand<PreviewEvent[]>("preview_session_head", { provider, rolloutPath, limit }),
   previewRange: (provider: SessionProvider, rolloutPath: string, offset: number, limit: number) =>
     invokeCommand<PreviewEvent[]>("preview_session_range", { provider, rolloutPath, offset, limit }),
+  previewRangeGuarded: (provider: SessionProvider, rolloutPath: string, offset: number, limit: number, expectedRevision: string | null) =>
+    invokeCommand<RevisionedPreview<PreviewEvent[]>>("preview_session_range_guarded", { provider, rolloutPath, offset, limit, expectedRevision }),
+  previewUserPromptsGuarded: (provider: SessionProvider, rolloutPath: string, expectedRevision: string | null) =>
+    invokeCommand<RevisionedPreview<UserPromptList>>("preview_session_user_prompts_guarded", { provider, rolloutPath, expectedRevision }),
   previewUserPrompts: (provider: SessionProvider, rolloutPath: string) =>
     invokeCommand<UserPromptList>("preview_session_user_prompts", { provider, rolloutPath }),
   previewMeta: (provider: SessionProvider, rolloutPath: string) =>
