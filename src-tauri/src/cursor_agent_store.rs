@@ -198,7 +198,7 @@ pub(crate) fn load_preview_events(session_dir: &Path) -> AppResult<Vec<PreviewEv
     connection.busy_timeout(std::time::Duration::from_millis(250))?;
     connection.execute_batch("PRAGMA query_only=ON; BEGIN DEFERRED;")?;
     let root_id = preview_root_id(&connection)?;
-    load_preview_events_from_connection(&connection, root_id.as_deref(), |_, _| {})
+    load_preview_events_from_connection(&connection, root_id.as_deref())
 }
 
 pub(crate) fn preview_root_id(connection: &Connection) -> AppResult<Option<String>> {
@@ -209,10 +209,9 @@ pub(crate) fn preview_root_id(connection: &Connection) -> AppResult<Option<Strin
         .map(str::to_owned))
 }
 
-pub(crate) fn load_preview_events_from_connection(
+fn load_preview_events_from_connection(
     connection: &Connection,
     root_id: Option<&str>,
-    mut record: impl FnMut(String, Option<Vec<u8>>),
 ) -> AppResult<Vec<PreviewEvent>> {
     let Some(root) = root_id else {
         return Ok(Vec::new());
@@ -224,46 +223,52 @@ pub(crate) fn load_preview_events_from_connection(
         .query_row([root], |row| row.get::<_, Vec<u8>>(0))
         .optional()?;
     let children = root_blob.as_deref().map(child_blob_ids).unwrap_or_default();
-    record(root.to_owned(), root_blob);
     let mut events = Vec::new();
+    let mut writer =
+        crate::cursor_sessions::PreviewWriter::new(0, 0..usize::MAX, |event| events.push(event));
     for id in children {
         let data = statement
             .query_row([&id], |row| row.get::<_, Vec<u8>>(0))
             .optional()?;
-        if let Some(message) = data
-            .as_deref()
-            .and_then(|bytes| serde_json::from_slice(bytes).ok())
-        {
-            push_message_events(&mut events, &id, &message);
-        }
-        record(id, data);
+        project_message(data.as_deref(), &id, &mut writer);
     }
     Ok(events)
+}
+
+pub(crate) fn project_message(
+    raw: Option<&[u8]>,
+    id: &str,
+    events: &mut crate::cursor_sessions::PreviewWriter<impl FnMut(PreviewEvent)>,
+) {
+    if let Some(message) = raw.and_then(|bytes| serde_json::from_slice(bytes).ok()) {
+        push_message_events(events, id, &message);
+    }
 }
 
 /// 把一条 AI-SDK 消息拆成若干 `PreviewEvent`。
 ///
 /// 合成的 `raw` 刻意做成 Claude 记录的形状，直接复用
 /// `claude_sessions::classify_preview` 的角色判定，前端也就不必为 Cursor 再写渲染分支。
-fn push_message_events(events: &mut Vec<PreviewEvent>, blob_id: &str, message: &Value) {
+fn push_message_events(
+    events: &mut crate::cursor_sessions::PreviewWriter<impl FnMut(PreviewEvent)>,
+    blob_id: &str,
+    message: &Value,
+) {
     let role = message.get("role").and_then(Value::as_str).unwrap_or("");
     let content = message.get("content");
     let origin = json!({ "blob_id": blob_id, "store": "agent" });
 
     // 系统提示词与 <user_info> 这类注入上下文不是对话内容，标成 meta 让预览默认折叠。
     if role == "system" {
-        push(events, meta_raw("system_prompt", content, &origin));
+        events.push(|| meta_raw("system_prompt", content, &origin));
         return;
     }
     let Some(blocks) = content.and_then(Value::as_array) else {
         let text = content.and_then(Value::as_str).unwrap_or("");
         if role == "user" && crate::cursor_sessions::is_injected_context(text) {
-            push(events, meta_raw("environment_context", content, &origin));
+            events.push(|| meta_raw("environment_context", content, &origin));
         } else {
-            push(
-                events,
-                message_raw(role, json!([text_block(text)]), &origin),
-            );
+            events.push(|| message_raw(role, json!([text_block(text)]), &origin));
         }
         return;
     };
@@ -274,17 +279,16 @@ fn push_message_events(events: &mut Vec<PreviewEvent>, blob_id: &str, message: &
             "text" => {
                 let text = block.get("text").and_then(Value::as_str).unwrap_or("");
                 if role == "user" && crate::cursor_sessions::is_injected_context(text) {
-                    push(events, meta_raw("environment_context", content, &origin));
+                    events.push(|| meta_raw("environment_context", content, &origin));
                 } else {
-                    texts.push(text_block(text));
+                    texts.push(text);
                 }
             }
             "tool-call" => {
                 // 工具调用单独成事件，与 Ⓐ 侧和 Claude 侧的时间线粒度保持一致。
                 // 先把此前攒下的正文冲出去，否则同一条消息里 text 会排到工具后面。
                 flush_texts(events, role, &mut texts, &origin);
-                push(
-                    events,
+                events.push(|| {
                     message_raw(
                         "assistant",
                         json!([{
@@ -294,14 +298,12 @@ fn push_message_events(events: &mut Vec<PreviewEvent>, blob_id: &str, message: &
                             "input": block.get("args").cloned().unwrap_or(Value::Null),
                         }]),
                         &origin,
-                    ),
-                );
+                    )
+                });
             }
             "tool-result" => {
                 flush_texts(events, role, &mut texts, &origin);
-                push(
-                    events,
-                    message_raw(
+                events.push(|| message_raw(
                         "user",
                         json!([{
                             "type": "tool_result",
@@ -309,8 +311,7 @@ fn push_message_events(events: &mut Vec<PreviewEvent>, blob_id: &str, message: &
                             "content": crate::cursor_sessions::tool_result_content(block.get("result")),
                         }]),
                         &origin,
-                    ),
-                );
+                    ));
             }
             _ => {}
         }
@@ -319,20 +320,20 @@ fn push_message_events(events: &mut Vec<PreviewEvent>, blob_id: &str, message: &
 }
 
 /// 把攒下的连续 text 块合成一条消息事件。相邻的正文属于同一次发言，不该拆开。
-fn flush_texts(events: &mut Vec<PreviewEvent>, role: &str, texts: &mut Vec<Value>, origin: &Value) {
+fn flush_texts(
+    events: &mut crate::cursor_sessions::PreviewWriter<impl FnMut(PreviewEvent)>,
+    role: &str,
+    texts: &mut Vec<&str>,
+    origin: &Value,
+) {
     if texts.is_empty() {
         return;
     }
-    push(
-        events,
-        message_raw(role, Value::Array(std::mem::take(texts)), origin),
-    );
-}
-
-fn push(events: &mut Vec<PreviewEvent>, raw: Value) {
-    if let Some(event) = crate::claude_sessions::classify_preview(events.len(), raw) {
-        events.push(event);
-    }
+    events.push(|| {
+        let blocks = texts.iter().map(|text| text_block(text)).collect();
+        message_raw(role, Value::Array(blocks), origin)
+    });
+    texts.clear();
 }
 
 fn text_block(text: &str) -> Value {
@@ -371,7 +372,7 @@ pub(crate) fn preview_user_prompts(session_dir: &Path) -> AppResult<UserPromptLi
 // ---------------------------------------------------------------------------
 
 /// 按报文顺序取出字段 1 中长度为 32 的取值，即对话中各条消息的 blob 摘要。
-fn child_blob_ids(data: &[u8]) -> Vec<String> {
+pub(crate) fn child_blob_ids(data: &[u8]) -> Vec<String> {
     let mut cursor = 0usize;
     let mut out = Vec::new();
     while cursor < data.len() {

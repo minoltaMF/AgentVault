@@ -493,24 +493,10 @@ pub(crate) fn load_preview_events_from_locator(locator: &str) -> AppResult<Vec<P
     load_composer_events(&connection, db, &locator.session, None)
 }
 
-/// A revision must not reuse the presentation index cache: an in-place edit can
-/// preserve both the header timestamp and the serialized index length.
-pub(crate) fn load_composer_events_guarded(
-    connection: &Connection,
-    session: &str,
-    mut record: impl FnMut(String, Option<Vec<u8>>),
-) -> AppResult<Vec<PreviewEvent>> {
-    let mut statement = connection.prepare(PREVIEW_VALUE_SQL)?;
-    let key = format!("composerData:{session}");
-    let raw = read_kv(&mut statement, &key)?;
-    let data = decode_composer_data(session, raw.as_deref())?;
-    record(key, raw);
-    let order = data
-        .get("fullConversationHeadersOnly")
-        .and_then(Value::as_array)
-        .map(|entries| entries.iter().map(bubble_ref).collect::<Vec<_>>())
-        .unwrap_or_default();
-    project_bubble_events(&mut statement, session, &order, None, record)
+/// Read the current order from the verified raw Composer index. The list
+/// cache uses weaker metadata and cannot establish the order for pagination.
+pub(crate) fn preview_bubble_order(session: &str, raw: Option<&[u8]>) -> AppResult<Vec<BubbleRef>> {
+    Ok(bubble_order(&decode_composer_data(session, raw)?))
 }
 
 pub fn preview_user_prompts(locator: &str) -> AppResult<UserPromptList> {
@@ -569,44 +555,48 @@ fn load_bubble_events(
     stop_after: Option<usize>,
 ) -> AppResult<Vec<PreviewEvent>> {
     let mut statement = connection.prepare(PREVIEW_VALUE_SQL)?;
-    project_bubble_events(&mut statement, session, order, stop_after, |_, _| {})
-}
-
-fn project_bubble_events(
-    statement: &mut rusqlite::Statement<'_>,
-    session: &str,
-    order: &[BubbleRef],
-    stop_after: Option<usize>,
-    mut record: impl FnMut(String, Option<Vec<u8>>),
-) -> AppResult<Vec<PreviewEvent>> {
     let mut events = Vec::new();
+    let mut writer = PreviewWriter::new(0, 0..usize::MAX, |event| events.push(event));
     for entry in order {
-        if stop_after.is_some_and(|needed| events.len() >= needed) {
+        if stop_after.is_some_and(|needed| writer.next_index() >= needed) {
             break;
         }
-        let key = format!("bubbleId:{session}:{}", entry.id);
-        // 气泡被 Cursor 清理过时，退回索引里的预览文本，好过在时间线上留一个空洞。
-        let raw = read_kv(statement, &key)?;
-        let bubble = raw
-            .as_deref()
-            .and_then(|bytes| serde_json::from_slice(bytes).ok());
-        record(key, raw);
-        if let Some(bubble) = bubble {
-            push_bubble_events(&mut events, &bubble);
-        } else {
-            push_event(&mut events, fallback_raw(entry));
-        }
+        let raw = read_kv(&mut statement, &entry.key(session))?;
+        project_bubble(raw.as_deref(), entry, &mut writer);
     }
     Ok(events)
 }
 
 /// 一条气泡在会话索引中的位置信息。
 #[derive(Debug, Clone)]
-struct BubbleRef {
+pub(crate) struct BubbleRef {
     id: String,
     kind: i64,
     created_at: String,
     preview: String,
+}
+
+impl BubbleRef {
+    pub(crate) fn key(&self, session: &str) -> String {
+        format!("bubbleId:{session}:{}", self.id)
+    }
+
+    pub(crate) fn allocated_bytes(&self) -> usize {
+        self.id.capacity() + self.created_at.capacity() + self.preview.capacity()
+    }
+}
+
+pub(crate) fn project_bubble(
+    raw: Option<&[u8]>,
+    entry: &BubbleRef,
+    events: &mut PreviewWriter<impl FnMut(PreviewEvent)>,
+) {
+    // 气泡被 Cursor 清理过时，退回索引里的预览文本，好过在时间线上留一个空洞。
+    if let Some(bubble) = raw.and_then(|bytes| serde_json::from_slice(bytes).ok()) {
+        push_bubble_events(events, &bubble);
+    } else {
+        events.push(|| fallback_raw(entry));
+    }
 }
 
 /// 一个会话的索引：气泡顺序 + 从 `composerData` 顶层取到的少量元信息。
@@ -655,13 +645,8 @@ fn session_index(
     }
 
     let data = composer_data(connection, session)?;
-    let order = data
-        .get("fullConversationHeadersOnly")
-        .and_then(Value::as_array)
-        .map(|entries| entries.iter().map(bubble_ref).collect::<Vec<_>>())
-        .unwrap_or_default();
     let index = Arc::new(SessionIndex {
-        order,
+        order: bubble_order(&data),
         model: session_model(&data),
         schema_version: data.get("_v").and_then(Value::as_i64),
     });
@@ -701,6 +686,13 @@ fn index_fingerprint(connection: &Connection, session: &str) -> AppResult<IndexF
     Ok((updated, bytes))
 }
 
+fn bubble_order(data: &Value) -> Vec<BubbleRef> {
+    data.get("fullConversationHeadersOnly")
+        .and_then(Value::as_array)
+        .map(|entries| entries.iter().map(bubble_ref).collect())
+        .unwrap_or_default()
+}
+
 fn bubble_ref(entry: &Value) -> BubbleRef {
     BubbleRef {
         id: entry
@@ -727,7 +719,7 @@ fn bubble_ref(entry: &Value) -> BubbleRef {
 ///
 /// Cursor 把工具调用和它的输出放在同一个气泡的 `toolFormerData` 里，这里拆成
 /// `tool_use` / `tool_result` 一对，与 Claude、Codex 的时间线粒度对齐。
-fn push_bubble_events(events: &mut Vec<PreviewEvent>, bubble: &Value) {
+fn push_bubble_events(events: &mut PreviewWriter<impl FnMut(PreviewEvent)>, bubble: &Value) {
     let bubble_type = bubble.get("type").and_then(Value::as_i64).unwrap_or(0);
     let role = if bubble_type == BUBBLE_TYPE_USER {
         "user"
@@ -747,15 +739,14 @@ fn push_bubble_events(events: &mut Vec<PreviewEvent>, bubble: &Value) {
 
     if bubble_type == BUBBLE_TYPE_ASSISTANT {
         if let Some(thinking) = thinking_text(bubble) {
-            push_event(
-                events,
+            events.push(|| {
                 message_raw(
                     "assistant",
                     json!([{ "type": "thinking", "thinking": thinking }]),
                     &timestamp,
                     &origin,
-                ),
-            );
+                )
+            });
         }
     }
 
@@ -765,15 +756,14 @@ fn push_bubble_events(events: &mut Vec<PreviewEvent>, bubble: &Value) {
         .map(str::trim)
         .unwrap_or("");
     if !text.is_empty() {
-        push_event(
-            events,
+        events.push(|| {
             message_raw(
                 role,
                 json!([{ "type": "text", "text": unwrap_user_query(text) }]),
                 &timestamp,
                 &origin,
-            ),
-        );
+            )
+        });
     }
 
     let Some(tool) = bubble
@@ -787,8 +777,7 @@ fn push_bubble_events(events: &mut Vec<PreviewEvent>, bubble: &Value) {
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    push_event(
-        events,
+    events.push(|| {
         message_raw(
             "assistant",
             json!([{
@@ -799,11 +788,10 @@ fn push_bubble_events(events: &mut Vec<PreviewEvent>, bubble: &Value) {
             }]),
             &timestamp,
             &origin,
-        ),
-    );
+        )
+    });
     if let Some(result) = tool.get("result").filter(|value| !value.is_null()) {
-        push_event(
-            events,
+        events.push(|| {
             message_raw(
                 "user",
                 json!([{
@@ -814,8 +802,8 @@ fn push_bubble_events(events: &mut Vec<PreviewEvent>, bubble: &Value) {
                 }]),
                 &timestamp,
                 &origin,
-            ),
-        );
+            )
+        });
     }
 }
 
@@ -880,9 +868,33 @@ fn session_model(data: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
-fn push_event(events: &mut Vec<PreviewEvent>, raw: Value) {
-    if let Some(event) = crate::claude_sessions::classify_preview(events.len(), raw) {
-        events.push(event);
+/// Number events in emission order and construct only the selected projections.
+/// The same writer serves whole-session readers, page slices and the timeline.
+pub(crate) struct PreviewWriter<F> {
+    next: usize,
+    selected: std::ops::Range<usize>,
+    emit: F,
+}
+
+impl<F: FnMut(PreviewEvent)> PreviewWriter<F> {
+    pub(crate) fn new(next: usize, selected: std::ops::Range<usize>, emit: F) -> Self {
+        Self {
+            next,
+            selected,
+            emit,
+        }
+    }
+
+    pub(crate) fn next_index(&self) -> usize {
+        self.next
+    }
+
+    pub(crate) fn push(&mut self, raw: impl FnOnce() -> Value) {
+        let index = self.next;
+        self.next += 1;
+        if self.selected.contains(&index) {
+            (self.emit)(crate::claude_sessions::build_preview_event(index, raw()));
+        }
     }
 }
 

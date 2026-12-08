@@ -293,9 +293,7 @@ pub fn range(
 ) -> AppResult<GuardedPreview<Vec<PreviewEvent>>> {
     let provider = provider.as_deref().unwrap_or("codex");
     let result = if provider == "cursor" {
-        cursor::read(&path, expected.as_deref(), |events| {
-            events.iter().skip(offset).take(limit).cloned().collect()
-        })
+        cursor::range(&path, offset, limit, expected.as_deref())
     } else if let Some(events) = database_events(provider, &path) {
         events.and_then(|events| {
             let revision = events_revision(provider, &path, &events)?;
@@ -325,11 +323,7 @@ pub fn prompts(
 ) -> AppResult<GuardedPreview<UserPromptList>> {
     let provider = provider.as_deref().unwrap_or("codex");
     let result = if provider == "cursor" {
-        cursor::read(&path, expected.as_deref(), |events| {
-            crate::rollout::user_prompts_from_events(events, |event| {
-                matches!(event.role.as_str(), "assistant" | "reasoning" | "tool_call")
-            })
-        })
+        cursor::prompts(&path, expected.as_deref())
     } else if let Some(events) = database_events(provider, &path) {
         events.and_then(|events| {
             let revision = events_revision(provider, &path, &events)?;

@@ -661,39 +661,57 @@ pub(crate) fn user_prompts_from_events<I, E>(
 ) -> UserPromptList
 where
     I: IntoIterator<Item = E>,
-    I::IntoIter: ExactSizeIterator,
     E: std::borrow::Borrow<PreviewEvent>,
 {
-    let events = events.into_iter();
-    let total_events = events.len();
-    let mut prompts = Vec::new();
-    let mut current_has_agent_activity = false;
-    let mut current_has_explicit_assistant_phase = false;
-    let mut current_has_final_answer = false;
-    for (offset, event) in events.enumerate() {
-        let event = event.borrow();
+    let mut collector = UserPromptCollector::default();
+    for event in events {
+        collector.push(event.borrow(), &event_is_agent_activity);
+    }
+    collector.finish()
+}
+
+/// Builds the timeline from ordered events without retaining their raw content.
+#[derive(Default)]
+pub(crate) struct UserPromptCollector {
+    prompts: Vec<UserPromptBrief>,
+    total_events: usize,
+    current_has_agent_activity: bool,
+    current_has_explicit_assistant_phase: bool,
+    current_has_final_answer: bool,
+}
+
+impl UserPromptCollector {
+    pub(crate) fn push(
+        &mut self,
+        event: &PreviewEvent,
+        event_is_agent_activity: impl FnOnce(&PreviewEvent) -> bool,
+    ) {
+        let offset = self.total_events;
+        self.total_events += 1;
         let is_conversation = preview_event_is_conversation(event);
         if is_conversation && event.role == "user" {
-            discard_inactive_current_prompt(&mut prompts, current_has_agent_activity);
+            if !self.current_has_agent_activity {
+                self.prompts.pop();
+            }
             let text = clip_timeline_preview(&timeline_user_text(&preview_event_text(event)));
-            prompts.push(UserPromptBrief {
+            self.prompts.push(UserPromptBrief {
                 index: event.index,
                 offset,
                 timestamp: event.timestamp.clone(),
                 text,
                 response: None,
             });
-            current_has_agent_activity = false;
-            current_has_explicit_assistant_phase = false;
-            current_has_final_answer = false;
-            continue;
+            self.current_has_agent_activity = false;
+            self.current_has_explicit_assistant_phase = false;
+            self.current_has_final_answer = false;
+            return;
         }
 
-        if !prompts.is_empty() && event_is_agent_activity(event) {
-            current_has_agent_activity = true;
+        if !self.prompts.is_empty() && event_is_agent_activity(event) {
+            self.current_has_agent_activity = true;
         }
         if !is_conversation {
-            continue;
+            return;
         }
 
         let event_text = preview_event_text(event);
@@ -701,24 +719,24 @@ where
         match event.role.as_str() {
             "assistant" if !text.is_empty() => {
                 let phase = assistant_message_phase(event);
-                if phase.is_some() && !current_has_explicit_assistant_phase {
-                    current_has_explicit_assistant_phase = true;
+                if phase.is_some() && !self.current_has_explicit_assistant_phase {
+                    self.current_has_explicit_assistant_phase = true;
                     // 一旦发现 Codex phase，就不能再把之前的无 phase 消息当作回复摘要。
-                    if let Some(prompt) = prompts.last_mut() {
+                    if let Some(prompt) = self.prompts.last_mut() {
                         prompt.response = None;
                     }
                 }
-                if let Some(prompt) = prompts.last_mut() {
+                if let Some(prompt) = self.prompts.last_mut() {
                     let should_use_response = match phase {
                         // 最终答复始终覆盖之前作为兜底的过程消息。
                         Some("final_answer") => {
-                            current_has_final_answer = true;
+                            self.current_has_final_answer = true;
                             true
                         }
                         // 最终答复出现前持续更新，以本轮最后一条过程消息作为兜底。
-                        Some(_) => !current_has_final_answer,
+                        Some(_) => !self.current_has_final_answer,
                         // 旧版 Codex 与 Claude 没有 phase，继续保留每轮最后一条。
-                        None => !current_has_explicit_assistant_phase,
+                        None => !self.current_has_explicit_assistant_phase,
                     };
                     if should_use_response {
                         prompt.response = Some(TimelineMessageBrief {
@@ -733,18 +751,12 @@ where
             _ => {}
         }
     }
-    UserPromptList {
-        prompts,
-        total_events,
-    }
-}
 
-fn discard_inactive_current_prompt(
-    prompts: &mut Vec<UserPromptBrief>,
-    current_has_agent_activity: bool,
-) {
-    if !current_has_agent_activity {
-        prompts.pop();
+    pub(crate) fn finish(self) -> UserPromptList {
+        UserPromptList {
+            prompts: self.prompts,
+            total_events: self.total_events,
+        }
     }
 }
 

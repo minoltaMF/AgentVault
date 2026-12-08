@@ -418,7 +418,7 @@ pub struct UserPromptBrief {
     pub response: Option<TimelineMessageBrief>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct UserPromptList {
     pub prompts: Vec<UserPromptBrief>,
     pub total_events: usize,

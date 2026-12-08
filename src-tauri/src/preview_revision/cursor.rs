@@ -1,13 +1,15 @@
-//! Reuse Cursor projections after checking their inputs in a fresh SQLite read
-//! transaction. The cache owns no live connections or transactions.
+//! Verify every ordered Cursor input in a fresh read transaction. The
+//! in-memory index keeps row evidence, event boundaries and timeline summaries.
 
-use super::{events_revision, expect_revision, open_database, GuardedPreview};
+use super::{expect_revision, open_database, GuardedPreview};
 use crate::cursor_agent_store;
-use crate::cursor_sessions;
+use crate::cursor_sessions::{self, BubbleRef, PreviewWriter};
 use crate::error::AppResult;
-use crate::models::PreviewEvent;
-use rusqlite::{types::ValueRef, Connection, OptionalExtension};
+use crate::models::{PreviewEvent, UserPromptBrief, UserPromptList};
+use crate::rollout::UserPromptCollector;
+use rusqlite::{types::ValueRef, Statement};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
 use std::mem::size_of;
 use std::path::Path;
@@ -15,6 +17,12 @@ use std::sync::{Arc, Mutex, Weak};
 
 const CACHE_BYTES: usize = 64 * 1024 * 1024;
 const CACHE_SESSIONS: usize = 4;
+// Preserve cheap byte-for-byte validation for small records. Large tool results
+// cost only a digest, and numerous small records cannot fill the cache with copies.
+const INLINE_ROW_BYTES: usize = 4 * 1024;
+// Composer indexes and CLI roots are often larger than their individual messages.
+const INLINE_ANCHOR_BYTES: usize = 2 * 1024 * 1024;
+const INLINE_SESSION_BYTES: usize = 16 * 1024 * 1024;
 static CACHE: Mutex<SessionCache> = Mutex::new(SessionCache {
     entries: VecDeque::new(),
     readers: Vec::new(),
@@ -23,102 +31,372 @@ static CACHE: Mutex<SessionCache> = Mutex::new(SessionCache {
 #[derive(PartialEq, Eq)]
 enum Store {
     Composer,
-    Agent(Option<String>),
+    Agent(String),
 }
 
-struct RecordedRow {
-    key: String,
-    bytes: Option<Vec<u8>>,
-}
-
-struct RowRecorder {
-    rows: Option<Vec<RecordedRow>>,
-    bytes: usize,
-}
-
-impl RowRecorder {
-    fn new() -> Self {
-        Self {
-            rows: Some(Vec::new()),
-            bytes: 0,
+impl Store {
+    fn sql(&self) -> &'static str {
+        match self {
+            Self::Composer => cursor_sessions::PREVIEW_VALUE_SQL,
+            Self::Agent(_) => cursor_agent_store::PREVIEW_BLOB_SQL,
         }
     }
 
-    fn record(&mut self, key: String, bytes: Option<Vec<u8>>) {
-        if let Some(rows) = self.rows.as_mut() {
-            self.bytes += key.capacity() + bytes.as_ref().map_or(0, Vec::capacity);
-            rows.push(RecordedRow { key, bytes });
-            if self.total_bytes() > CACHE_BYTES {
-                self.rows = None;
+    fn with_row<T>(
+        &self,
+        statement: &mut Statement<'_>,
+        key: &str,
+        read: impl FnOnce(Option<&[u8]>) -> AppResult<T>,
+    ) -> AppResult<T> {
+        let mut rows = statement.query([key])?;
+        let bytes = match rows.next()?.map(|row| row.get_ref(0)).transpose()? {
+            Some(ValueRef::Blob(bytes)) => Some(bytes),
+            Some(ValueRef::Text(bytes)) if matches!(self, Self::Composer) => Some(bytes),
+            Some(value) if matches!(self, Self::Agent(_)) => {
+                return Err(rusqlite::Error::InvalidColumnType(
+                    0,
+                    "data".into(),
+                    value.data_type(),
+                )
+                .into());
             }
-        }
-    }
-
-    fn total_bytes(&self) -> usize {
-        self.bytes
-            + self
-                .rows
-                .as_ref()
-                .map_or(0, |rows| rows.capacity() * size_of::<RecordedRow>())
+            _ => None,
+        };
+        read(bytes)
     }
 }
 
-struct Snapshot {
-    revision: String,
-    events: Vec<PreviewEvent>,
+enum Proof {
+    Missing,
+    Bytes(Box<[u8]>),
+    Digest([u8; 32]),
+}
+
+impl Proof {
+    fn matches(&self, bytes: Option<&[u8]>) -> bool {
+        match (self, bytes) {
+            (Self::Missing, None) => true,
+            (Self::Bytes(expected), Some(data)) => expected.as_ref() == data,
+            (Self::Digest(expected), Some(data)) => {
+                let digest: [u8; 32] = Sha256::digest(data).into();
+                digest == *expected
+            }
+            _ => false,
+        }
+    }
+
+    fn allocated_bytes(&self) -> usize {
+        match self {
+            Self::Bytes(bytes) => bytes.len(),
+            _ => 0,
+        }
+    }
+}
+
+struct Evidence {
+    revision: Sha256,
+    inline_bytes: usize,
+}
+
+impl Evidence {
+    fn new(locator: &str) -> Self {
+        let mut revision = Sha256::new();
+        revision.update(b"agentvault-cursor-preview-v2");
+        revision.update((locator.len() as u64).to_le_bytes());
+        revision.update(locator.as_bytes());
+        Self {
+            revision,
+            inline_bytes: 0,
+        }
+    }
+
+    fn record(&mut self, key: &str, bytes: Option<&[u8]>, inline_limit: usize) -> Proof {
+        // Length-prefix the row key and reserve independent representations for
+        // missing rows and full-content digests. Record order comes from the anchor.
+        self.revision.update((key.len() as u64).to_le_bytes());
+        self.revision.update(key.as_bytes());
+        let Some(bytes) = bytes else {
+            self.revision.update([0]);
+            return Proof::Missing;
+        };
+        self.revision.update([1]);
+        let digest: [u8; 32] = Sha256::digest(bytes).into();
+        self.revision.update(digest);
+        if bytes.len() <= inline_limit && self.inline_bytes + bytes.len() <= INLINE_SESSION_BYTES {
+            self.inline_bytes += bytes.len();
+            Proof::Bytes(bytes.into())
+        } else {
+            Proof::Digest(digest)
+        }
+    }
+
+    fn finish(self) -> String {
+        format!(
+            "preview-cursor-v2:{}",
+            hex::encode(self.revision.finalize())
+        )
+    }
+}
+
+struct Record {
+    key: String,
+    proof: Proof,
+}
+
+impl Record {
+    fn allocated_bytes(&self) -> usize {
+        self.key.capacity() + self.proof.allocated_bytes()
+    }
+}
+
+struct MessageRow {
+    record: Record,
+    bubble: Option<BubbleRef>,
 }
 
 struct CacheEntry {
     locator: String,
     store: Store,
-    rows: Vec<RecordedRow>,
-    snapshot: Arc<Snapshot>,
-    bytes: usize,
+    anchor: Record,
+    messages: Vec<MessageRow>,
+    revision: String,
+    input_bytes: usize,
+    // Cumulative event counts for a contiguous prefix of native rows. A native
+    // row can project to zero or multiple events, including across a page edge.
+    event_ends: Vec<usize>,
+    timeline: Option<(UserPromptList, usize)>,
+    projected: Option<(Vec<PreviewEvent>, usize)>,
 }
 
 impl CacheEntry {
-    fn matches(&self, connection: &Connection, store: &Store) -> AppResult<bool> {
-        // The CLI header is resolved again in the same transaction as the blobs.
-        // The Composer index is itself the first recorded key.
+    fn capture(
+        store: Store,
+        statement: &mut Statement<'_>,
+        locator: &str,
+        session: &str,
+    ) -> AppResult<Self> {
+        let mut evidence = Evidence::new(locator);
+        let key = match &store {
+            Store::Composer => format!("composerData:{session}"),
+            Store::Agent(root) => root.clone(),
+        };
+        let (proof, order) = store.with_row(statement, &key, |bytes| {
+            let order = match store {
+                Store::Composer => cursor_sessions::preview_bubble_order(session, bytes)?
+                    .into_iter()
+                    .map(|bubble| (bubble.key(session), Some(bubble)))
+                    .collect(),
+                Store::Agent(_) => bytes
+                    .map(cursor_agent_store::child_blob_ids)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|id| (id, None))
+                    .collect::<Vec<_>>(),
+            };
+            Ok((evidence.record(&key, bytes, INLINE_ANCHOR_BYTES), order))
+        })?;
+        let anchor = Record { key, proof };
+        let mut messages = Vec::with_capacity(order.len());
+        for (key, bubble) in order {
+            let proof = store.with_row(statement, &key, |bytes| {
+                Ok(evidence.record(&key, bytes, INLINE_ROW_BYTES))
+            })?;
+            messages.push(MessageRow {
+                record: Record { key, proof },
+                bubble,
+            });
+        }
+        let revision = evidence.finish();
+        let input_bytes = size_of::<Self>()
+            + locator.len()
+            + revision.capacity()
+            + match &store {
+                Store::Agent(root) => root.capacity(),
+                _ => 0,
+            }
+            + anchor.allocated_bytes()
+            + messages.capacity() * size_of::<MessageRow>()
+            + messages
+                .iter()
+                .map(|row| {
+                    row.record.allocated_bytes()
+                        + row.bubble.as_ref().map_or(0, BubbleRef::allocated_bytes)
+                })
+                .sum::<usize>();
+        Ok(Self {
+            locator: locator.to_owned(),
+            store,
+            anchor,
+            messages,
+            revision,
+            input_bytes,
+            event_ends: Vec::new(),
+            timeline: None,
+            projected: None,
+        })
+    }
+
+    fn matches(&self, statement: &mut Statement<'_>, store: &Store) -> AppResult<bool> {
         if &self.store != store {
             return Ok(false);
         }
-        if self.rows.is_empty() {
-            return Ok(true);
-        }
-        let sql = match store {
-            Store::Composer => cursor_sessions::PREVIEW_VALUE_SQL,
-            Store::Agent(_) => cursor_agent_store::PREVIEW_BLOB_SQL,
-        };
-        let mut statement = connection.prepare(sql)?;
-        for input in &self.rows {
-            let expected = input.bytes.as_deref();
-            let matches = statement
-                .query_row([&input.key], |row| {
-                    let current = match (store, row.get_ref(0)?) {
-                        (_, ValueRef::Blob(bytes)) | (Store::Composer, ValueRef::Text(bytes)) => {
-                            Some(bytes)
-                        }
-                        (Store::Composer, _) => None,
-                        // The CLI reader requires BLOBs. A type change must use
-                        // that reader's error path rather than accept a cache hit.
-                        (Store::Agent(_), _) => return Ok(false),
-                    };
-                    Ok(current == expected)
-                })
-                .optional()?
-                .unwrap_or(expected.is_none());
-            if !matches {
+        let records =
+            std::iter::once(&self.anchor).chain(self.messages.iter().map(|row| &row.record));
+        for record in records {
+            if !store.with_row(statement, &record.key, |bytes| {
+                Ok(record.proof.matches(bytes))
+            })? {
                 return Ok(false);
             }
         }
         Ok(true)
     }
+
+    fn project_row(
+        store: &Store,
+        statement: &mut Statement<'_>,
+        row: &MessageRow,
+        writer: &mut PreviewWriter<impl FnMut(PreviewEvent)>,
+    ) -> AppResult<()> {
+        let mut project = |bytes: Option<&[u8]>| {
+            if let Some(bubble) = &row.bubble {
+                cursor_sessions::project_bubble(bytes, bubble, writer);
+            } else {
+                cursor_agent_store::project_message(bytes, &row.record.key, writer);
+            }
+            Ok(())
+        };
+        // Byte copies were verified in this transaction. Digest-only rows
+        // still need a read from the same snapshot to construct their events.
+        match &row.record.proof {
+            Proof::Missing => project(None),
+            Proof::Bytes(bytes) => project(Some(bytes)),
+            Proof::Digest(_) => store.with_row(statement, &row.record.key, project),
+        }
+    }
+
+    fn page(
+        &mut self,
+        statement: &mut Statement<'_>,
+        offset: usize,
+        limit: usize,
+    ) -> AppResult<Vec<PreviewEvent>> {
+        let end = offset.saturating_add(limit);
+        if offset == end {
+            return Ok(Vec::new());
+        }
+        if let Some((events, _)) = &self.projected {
+            return Ok(events.iter().skip(offset).take(limit).cloned().collect());
+        }
+        let first_row = self.event_ends.partition_point(|count| *count <= offset);
+        let first_event = first_row
+            .checked_sub(1)
+            .map_or(0, |row| self.event_ends[row]);
+        let mut events = Vec::new();
+        let mut writer = PreviewWriter::new(first_event, offset..end, |event| events.push(event));
+        for (index, row) in self.messages.iter().enumerate().skip(first_row) {
+            if writer.next_index() >= end {
+                break;
+            }
+            Self::project_row(&self.store, statement, row, &mut writer)?;
+            if index == self.event_ends.len() {
+                self.event_ends.push(writer.next_index());
+            }
+        }
+        Ok(events)
+    }
+
+    fn prompts(&mut self, statement: &mut Statement<'_>) -> AppResult<UserPromptList> {
+        if let Some((timeline, _)) = &self.timeline {
+            return Ok(timeline.clone());
+        }
+        // Keep the previous fast warm-page path when the raw messages all
+        // fitted in the small byte cache. Large sessions only stream the timeline.
+        let small = self
+            .messages
+            .iter()
+            .all(|row| !matches!(&row.record.proof, Proof::Digest(_)));
+        let budget = CACHE_BYTES.saturating_sub(self.bytes());
+        let mut projected = small.then(Vec::new);
+        let mut heap_bytes = 0;
+        let mut prompts = UserPromptCollector::default();
+        let mut writer = PreviewWriter::new(0, 0..usize::MAX, |event: PreviewEvent| {
+            prompts.push(&event, |event| {
+                matches!(event.role.as_str(), "assistant" | "reasoning" | "tool_call")
+            });
+            if let Some(events) = projected.as_mut() {
+                heap_bytes += event.timestamp.capacity()
+                    + event.role.capacity()
+                    + event.kind.capacity()
+                    + event.text_summary.capacity()
+                    + json_heap_bytes(&event.raw);
+                events.push(event);
+                if heap_bytes + events.capacity() * size_of::<PreviewEvent>() > budget {
+                    projected = None;
+                }
+            }
+        });
+        self.event_ends.clear();
+        for row in &self.messages {
+            Self::project_row(&self.store, statement, row, &mut writer)?;
+            self.event_ends.push(writer.next_index());
+        }
+        let timeline = prompts.finish();
+        let bytes = timeline.prompts.capacity() * size_of::<UserPromptBrief>()
+            + timeline
+                .prompts
+                .iter()
+                .map(|prompt| {
+                    prompt.timestamp.capacity()
+                        + prompt.text.capacity()
+                        + prompt.response.as_ref().map_or(0, |response| {
+                            response.timestamp.capacity() + response.text.capacity()
+                        })
+                })
+                .sum::<usize>();
+        if self.bytes() + bytes <= CACHE_BYTES {
+            self.timeline = Some((timeline.clone(), bytes));
+        }
+        if let Some(events) = projected {
+            let bytes = heap_bytes + events.capacity() * size_of::<PreviewEvent>();
+            if self.bytes() + bytes <= CACHE_BYTES {
+                self.projected = Some((events, bytes));
+            }
+        }
+        Ok(timeline)
+    }
+
+    fn bytes(&self) -> usize {
+        self.input_bytes
+            + self.event_ends.capacity() * size_of::<usize>()
+            + self.timeline.as_ref().map_or(0, |(_, bytes)| *bytes)
+            + self.projected.as_ref().map_or(0, |(_, bytes)| *bytes)
+    }
+}
+
+// Estimate retained serde_json map and vector allocations for the existing
+// cache budget, including results built while deriving the timeline.
+fn json_heap_bytes(value: &Value) -> usize {
+    match value {
+        Value::String(value) => value.capacity(),
+        Value::Array(items) => {
+            items.capacity() * size_of::<Value>() + items.iter().map(json_heap_bytes).sum::<usize>()
+        }
+        Value::Object(fields) => {
+            let map_entry_bytes = 2 * (size_of::<(String, Value)>() + size_of::<usize>());
+            fields.len() * map_entry_bytes
+                + fields
+                    .iter()
+                    .map(|(key, value)| key.capacity() + json_heap_bytes(value))
+                    .sum::<usize>()
+        }
+        _ => 0,
+    }
 }
 
 #[derive(Default)]
 struct SessionCache {
-    entries: VecDeque<Arc<CacheEntry>>,
+    entries: VecDeque<CacheEntry>,
     readers: Vec<(String, Weak<Mutex<()>>)>,
 }
 
@@ -139,84 +417,36 @@ impl SessionCache {
         reader
     }
 
-    fn get(&mut self, locator: &str) -> Option<Arc<CacheEntry>> {
+    fn take(&mut self, locator: &str) -> Option<CacheEntry> {
         let index = self
             .entries
             .iter()
             .position(|entry| entry.locator == locator)?;
-        let entry = self.entries.remove(index)?;
-        self.entries.push_back(Arc::clone(&entry));
-        Some(entry)
-    }
-
-    fn forget(&mut self, locator: &str) {
-        self.entries.retain(|entry| entry.locator != locator);
+        self.entries.remove(index)
     }
 
     fn insert(&mut self, entry: CacheEntry) {
-        self.forget(&entry.locator);
-        self.entries.push_back(Arc::new(entry));
+        if entry.bytes() > CACHE_BYTES {
+            return;
+        }
+        self.entries.push_back(entry);
         while self.entries.len() > CACHE_SESSIONS
-            || self.entries.iter().map(|entry| entry.bytes).sum::<usize>() > CACHE_BYTES
+            || self.entries.iter().map(CacheEntry::bytes).sum::<usize>() > CACHE_BYTES
         {
             self.entries.pop_front();
         }
     }
 }
 
-// Account for retained strings and vectors plus an estimate of serde_json map
-// allocations. In-flight projections and SQLite's page cache are separate.
-fn json_heap_bytes(value: &Value) -> usize {
-    match value {
-        Value::String(value) => value.capacity(),
-        Value::Array(items) => {
-            items.capacity() * size_of::<Value>() + items.iter().map(json_heap_bytes).sum::<usize>()
-        }
-        Value::Object(fields) => {
-            let map_entry_bytes = 2 * (size_of::<(String, Value)>() + size_of::<usize>());
-            fields.len() * map_entry_bytes
-                + fields
-                    .iter()
-                    .map(|(key, value)| key.capacity() + json_heap_bytes(value))
-                    .sum::<usize>()
-        }
-        _ => 0,
-    }
-}
-
-fn cache_cost(
-    locator: &str,
-    store: &Store,
-    recorded: &RowRecorder,
-    snapshot: &Snapshot,
-) -> Option<usize> {
-    recorded.rows.as_ref()?;
-    let mut bytes = size_of::<CacheEntry>()
-        + size_of::<Snapshot>()
-        + locator.len()
-        + recorded.total_bytes()
-        + snapshot.revision.capacity()
-        + snapshot.events.capacity() * size_of::<PreviewEvent>();
-    if let Store::Agent(Some(root)) = store {
-        bytes += root.capacity();
-    }
-    for event in &snapshot.events {
-        bytes += event.timestamp.capacity()
-            + event.role.capacity()
-            + event.kind.capacity()
-            + event.text_summary.capacity()
-            + json_heap_bytes(&event.raw);
-        if bytes > CACHE_BYTES {
-            return None;
-        }
-    }
-    (bytes <= CACHE_BYTES).then_some(bytes)
-}
-
-fn snapshot(cache: &Mutex<SessionCache>, locator_value: &str) -> AppResult<Arc<Snapshot>> {
+fn read<T: Default>(
+    cache: &Mutex<SessionCache>,
+    locator_value: &str,
+    expected: Option<&str>,
+    project: impl FnOnce(&mut CacheEntry, &mut Statement<'_>) -> AppResult<T>,
+) -> AppResult<GuardedPreview<T>> {
     let locator = cursor_sessions::decode_locator(locator_value)?;
-    // First page and timeline can arrive together. Build the snapshot once per
-    // locator and let the next request validate it in its own transaction.
+    // First page and timeline can arrive together. Only one request at a time
+    // builds or extends a given session's index.
     let reader = cache
         .lock()
         .unwrap_or_else(|error| error.into_inner())
@@ -228,72 +458,62 @@ fn snapshot(cache: &Mutex<SessionCache>, locator_value: &str) -> AppResult<Arc<S
     } else {
         open_database(path)?
     };
-    let store = if locator.is_agent() {
-        Store::Agent(cursor_agent_store::preview_root_id(&connection)?)
-    } else {
-        Store::Composer
-    };
-
     let previous = cache
         .lock()
         .unwrap_or_else(|error| error.into_inner())
-        .get(locator_value);
-    if let Some(previous) = previous {
-        if previous.matches(&connection, &store)? {
-            return Ok(Arc::clone(&previous.snapshot));
-        }
-        cache
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .forget(locator_value);
-    }
-
-    let mut recorded = RowRecorder::new();
-    let record = |key, bytes| recorded.record(key, bytes);
-    let events = match &store {
-        Store::Composer => {
-            cursor_sessions::load_composer_events_guarded(&connection, &locator.session, record)?
-        }
-        Store::Agent(root) => cursor_agent_store::load_preview_events_from_connection(
-            &connection,
-            root.as_deref(),
-            record,
-        )?,
-    };
-    // Release the read transaction before CPU work on the consistent result.
-    drop(connection);
-    let revision = events_revision("cursor", locator_value, &events)?;
-    let snapshot = Arc::new(Snapshot { revision, events });
-    if let (Some(bytes), Some(rows)) = (
-        cache_cost(locator_value, &store, &recorded, &snapshot),
-        recorded.rows,
-    ) {
-        let entry = CacheEntry {
-            locator: locator_value.to_owned(),
-            store,
-            rows,
-            snapshot: Arc::clone(&snapshot),
-            bytes,
+        .take(locator_value);
+    let store = if locator.is_agent() {
+        let Some(root) = cursor_agent_store::preview_root_id(&connection)? else {
+            // CLI can have written its metadata table before creating blobs.
+            let revision = Evidence::new(locator_value).finish();
+            expect_revision(&revision, expected)?;
+            return Ok(GuardedPreview {
+                revision,
+                data: T::default(),
+            });
         };
-        cache
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .insert(entry);
-    }
-    Ok(snapshot)
+        Store::Agent(root)
+    } else {
+        Store::Composer
+    };
+    let mut statement = connection.prepare(store.sql())?;
+    let mut entry = match previous {
+        Some(entry) if entry.matches(&mut statement, &store)? => entry,
+        _ => CacheEntry::capture(store, &mut statement, locator_value, &locator.session)?,
+    };
+
+    // Keep the verified SQLite snapshot pinned for the page's indexed reads.
+    let data = expect_revision(&entry.revision, expected)
+        .and_then(|()| project(&mut entry, &mut statement));
+    drop(statement);
+    drop(connection);
+    let revision = entry.revision.clone();
+    cache
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .insert(entry);
+    Ok(GuardedPreview {
+        revision,
+        data: data?,
+    })
 }
 
-pub(super) fn read<T>(
+pub(super) fn range(
+    locator: &str,
+    offset: usize,
+    limit: usize,
+    expected: Option<&str>,
+) -> AppResult<GuardedPreview<Vec<PreviewEvent>>> {
+    read(&CACHE, locator, expected, |entry, statement| {
+        entry.page(statement, offset, limit)
+    })
+}
+
+pub(super) fn prompts(
     locator: &str,
     expected: Option<&str>,
-    project: impl FnOnce(&[PreviewEvent]) -> T,
-) -> AppResult<GuardedPreview<T>> {
-    let snapshot = snapshot(&CACHE, locator)?;
-    expect_revision(&snapshot.revision, expected)?;
-    Ok(GuardedPreview {
-        revision: snapshot.revision.clone(),
-        data: project(&snapshot.events),
-    })
+) -> AppResult<GuardedPreview<UserPromptList>> {
+    read(&CACHE, locator, expected, CacheEntry::prompts)
 }
 
 #[cfg(test)]

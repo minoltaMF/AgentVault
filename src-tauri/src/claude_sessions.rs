@@ -503,7 +503,7 @@ pub(crate) fn classify_preview(index: usize, raw: Value) -> Option<PreviewEvent>
     Some(build_preview_event(index, raw))
 }
 
-fn build_preview_event(index: usize, raw: Value) -> PreviewEvent {
+pub(crate) fn build_preview_event(index: usize, raw: Value) -> PreviewEvent {
     let timestamp = raw
         .get("timestamp")
         .and_then(Value::as_str)
