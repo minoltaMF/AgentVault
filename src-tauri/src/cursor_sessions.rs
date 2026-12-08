@@ -33,6 +33,7 @@ use crate::paths;
 pub(crate) const PROVIDER: &str = "cursor";
 const LOCATOR_PREFIX: &str = "cursor:";
 const TITLE_MAX_CHARS: usize = 120;
+pub(crate) const PREVIEW_VALUE_SQL: &str = "SELECT value FROM cursorDiskKV WHERE key = ?1";
 
 /// `composerHeaders` 里 `type` 字段的取值。
 const BUBBLE_TYPE_USER: i64 = 1;
@@ -494,19 +495,22 @@ pub(crate) fn load_preview_events_from_locator(locator: &str) -> AppResult<Vec<P
 
 /// A revision must not reuse the presentation index cache: an in-place edit can
 /// preserve both the header timestamp and the serialized index length.
-pub(crate) fn load_preview_events_guarded(locator: &str) -> AppResult<Vec<PreviewEvent>> {
-    let locator = decode_locator(locator)?;
-    if locator.is_agent() {
-        return crate::cursor_agent_store::load_preview_events_guarded(Path::new(&locator.path));
-    }
-    let connection = crate::preview_revision::open_database(Path::new(&locator.path))?;
-    let data = composer_data(&connection, &locator.session)?;
+pub(crate) fn load_composer_events_guarded(
+    connection: &Connection,
+    session: &str,
+    mut record: impl FnMut(String, Option<Vec<u8>>),
+) -> AppResult<Vec<PreviewEvent>> {
+    let mut statement = connection.prepare(PREVIEW_VALUE_SQL)?;
+    let key = format!("composerData:{session}");
+    let raw = read_kv(&mut statement, &key)?;
+    let data = decode_composer_data(session, raw.as_deref())?;
+    record(key, raw);
     let order = data
         .get("fullConversationHeadersOnly")
         .and_then(Value::as_array)
         .map(|entries| entries.iter().map(bubble_ref).collect::<Vec<_>>())
         .unwrap_or_default();
-    load_bubble_events(&connection, &locator.session, &order, None)
+    project_bubble_events(&mut statement, session, &order, None, record)
 }
 
 pub fn preview_user_prompts(locator: &str) -> AppResult<UserPromptList> {
@@ -564,7 +568,17 @@ fn load_bubble_events(
     order: &[BubbleRef],
     stop_after: Option<usize>,
 ) -> AppResult<Vec<PreviewEvent>> {
-    let mut statement = connection.prepare("SELECT value FROM cursorDiskKV WHERE key = ?1")?;
+    let mut statement = connection.prepare(PREVIEW_VALUE_SQL)?;
+    project_bubble_events(&mut statement, session, order, stop_after, |_, _| {})
+}
+
+fn project_bubble_events(
+    statement: &mut rusqlite::Statement<'_>,
+    session: &str,
+    order: &[BubbleRef],
+    stop_after: Option<usize>,
+    mut record: impl FnMut(String, Option<Vec<u8>>),
+) -> AppResult<Vec<PreviewEvent>> {
     let mut events = Vec::new();
     for entry in order {
         if stop_after.is_some_and(|needed| events.len() >= needed) {
@@ -572,15 +586,16 @@ fn load_bubble_events(
         }
         let key = format!("bubbleId:{session}:{}", entry.id);
         // 气泡被 Cursor 清理过时，退回索引里的预览文本，好过在时间线上留一个空洞。
-        let Some(raw) = read_kv(&mut statement, &key)? else {
+        let raw = read_kv(statement, &key)?;
+        let bubble = raw
+            .as_deref()
+            .and_then(|bytes| serde_json::from_slice(bytes).ok());
+        record(key, raw);
+        if let Some(bubble) = bubble {
+            push_bubble_events(&mut events, &bubble);
+        } else {
             push_event(&mut events, fallback_raw(entry));
-            continue;
-        };
-        let Ok(bubble) = serde_json::from_slice::<Value>(&raw) else {
-            push_event(&mut events, fallback_raw(entry));
-            continue;
-        };
-        push_bubble_events(&mut events, &bubble);
+        }
     }
     Ok(events)
 }
@@ -914,12 +929,17 @@ pub(crate) fn composer_header(connection: &Connection, session: &str) -> AppResu
 }
 
 pub(crate) fn composer_data(connection: &Connection, session: &str) -> AppResult<Value> {
-    let mut statement = connection.prepare("SELECT value FROM cursorDiskKV WHERE key = ?1")?;
+    let mut statement = connection.prepare(PREVIEW_VALUE_SQL)?;
     let key = format!("composerData:{session}");
-    let Some(raw) = read_kv(&mut statement, &key)? else {
+    let raw = read_kv(&mut statement, &key)?;
+    decode_composer_data(session, raw.as_deref())
+}
+
+fn decode_composer_data(session: &str, raw: Option<&[u8]>) -> AppResult<Value> {
+    let Some(raw) = raw else {
         return Err(AppError::NotFound(format!("Cursor 会话不存在: {session}")));
     };
-    Ok(serde_json::from_slice::<Value>(&raw).unwrap_or(Value::Null))
+    Ok(serde_json::from_slice::<Value>(raw).unwrap_or(Value::Null))
 }
 
 /// 读取一个 `cursorDiskKV` 取值。
@@ -1166,6 +1186,15 @@ mod tests {
         // Populate the old cache before replacing the same-length index without
         // updating composerHeaders. The guarded reader must not trust that cache.
         assert_eq!(preview_range(&locator, 0, 1)?[0].text_summary, "old");
+        let guarded = |expected| {
+            crate::preview_revision::range(Some("cursor".into()), locator.clone(), 0, 1, expected)
+        };
+        let initial = guarded(None)?;
+        assert_eq!(initial.data[0].text_summary, "old");
+        assert_eq!(
+            guarded(Some(initial.revision.clone()))?.data[0].text_summary,
+            "old"
+        );
         insert_kv(
             &connection,
             "composerData:s1",
@@ -1173,19 +1202,20 @@ mod tests {
                 "fullConversationHeadersOnly":[{"bubbleId":"b2","type":1}]
             }),
         )?;
-        assert_eq!(
-            load_preview_events_guarded(&locator)?[0].text_summary,
-            "new"
-        );
+        let changed = guarded(Some(initial.revision)).unwrap_err().to_string();
+        assert!(changed.starts_with("[PREVIEW_SOURCE_CHANGED]"));
+        let edited_index = guarded(None)?;
+        assert_eq!(edited_index.data[0].text_summary, "new");
         insert_kv(
             &connection,
             "bubbleId:s1:b2",
             json!({"type":1,"text":"now"}),
         )?;
-        assert_eq!(
-            load_preview_events_guarded(&locator)?[0].text_summary,
-            "now"
-        );
+        let changed = guarded(Some(edited_index.revision))
+            .unwrap_err()
+            .to_string();
+        assert!(changed.starts_with("[PREVIEW_SOURCE_CHANGED]"));
+        assert_eq!(guarded(None)?.data[0].text_summary, "now");
         assert!(
             state_db_path(&fixture.root)
                 .with_extension("vscdb-wal")

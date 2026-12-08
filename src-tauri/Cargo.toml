@@ -1,6 +1,6 @@
 [package]
 name = "cc-session-manager"
-version = "0.1.0-alpha.53"
+version = "0.1.0-alpha.54"
 description = "AgentVault"
 authors = ["zjsmew"]
 edition = "2021"

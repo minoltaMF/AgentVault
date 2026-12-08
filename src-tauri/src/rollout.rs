@@ -655,20 +655,27 @@ fn user_prompts_impl(
     Ok(user_prompts_from_events(events, event_is_agent_activity))
 }
 
-pub(crate) fn user_prompts_from_events(
-    events: Vec<PreviewEvent>,
+pub(crate) fn user_prompts_from_events<I, E>(
+    events: I,
     event_is_agent_activity: impl Fn(&PreviewEvent) -> bool,
-) -> UserPromptList {
+) -> UserPromptList
+where
+    I: IntoIterator<Item = E>,
+    I::IntoIter: ExactSizeIterator,
+    E: std::borrow::Borrow<PreviewEvent>,
+{
+    let events = events.into_iter();
     let total_events = events.len();
     let mut prompts = Vec::new();
     let mut current_has_agent_activity = false;
     let mut current_has_explicit_assistant_phase = false;
     let mut current_has_final_answer = false;
-    for (offset, event) in events.into_iter().enumerate() {
-        let is_conversation = preview_event_is_conversation(&event);
+    for (offset, event) in events.enumerate() {
+        let event = event.borrow();
+        let is_conversation = preview_event_is_conversation(event);
         if is_conversation && event.role == "user" {
             discard_inactive_current_prompt(&mut prompts, current_has_agent_activity);
-            let text = clip_timeline_preview(&timeline_user_text(&preview_event_text(&event)));
+            let text = clip_timeline_preview(&timeline_user_text(&preview_event_text(event)));
             prompts.push(UserPromptBrief {
                 index: event.index,
                 offset,
@@ -682,18 +689,18 @@ pub(crate) fn user_prompts_from_events(
             continue;
         }
 
-        if !prompts.is_empty() && event_is_agent_activity(&event) {
+        if !prompts.is_empty() && event_is_agent_activity(event) {
             current_has_agent_activity = true;
         }
         if !is_conversation {
             continue;
         }
 
-        let event_text = preview_event_text(&event);
+        let event_text = preview_event_text(event);
         let text = clip_timeline_preview(&event_text);
         match event.role.as_str() {
             "assistant" if !text.is_empty() => {
-                let phase = assistant_message_phase(&event);
+                let phase = assistant_message_phase(event);
                 if phase.is_some() && !current_has_explicit_assistant_phase {
                     current_has_explicit_assistant_phase = true;
                     // 一旦发现 Codex phase，就不能再把之前的无 phase 消息当作回复摘要。

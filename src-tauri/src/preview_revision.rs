@@ -7,12 +7,14 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
 use std::fs::File;
-use std::io::{self, Read, Seek};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 const CACHE_BYTES: usize = 64 * 1024 * 1024;
 const CACHE_FILES: usize = 32;
+
+mod cursor;
 
 #[derive(Debug, Serialize)]
 pub struct GuardedPreview<T> {
@@ -261,7 +263,6 @@ fn database_events(provider: &str, path: &str) -> Option<AppResult<Vec<PreviewEv
         "hermes" => crate::hermes_sessions::events(path, None),
         "zcode" => crate::zcode_sessions::events(path, None),
         "opencode" => crate::opencode_sessions::load_preview_events_guarded(path),
-        "cursor" => crate::cursor_sessions::load_preview_events_guarded(path),
         _ => return None,
     })
 }
@@ -273,7 +274,13 @@ fn events_revision(provider: &str, path: &str, events: &[PreviewEvent]) -> AppRe
     hash.update([0]);
     hash.update(path.as_bytes());
     hash.update([0]);
-    serde_json::to_writer(&mut hash, events)?;
+    {
+        // Batch the serializer's small writes without allocating another copy
+        // of the session or changing the bytes used in the revision.
+        let mut writer = io::BufWriter::new(&mut hash);
+        serde_json::to_writer(&mut writer, events)?;
+        writer.flush()?;
+    }
     Ok(format!("preview-v1:{}", hex::encode(hash.finalize())))
 }
 
@@ -285,7 +292,11 @@ pub fn range(
     expected: Option<String>,
 ) -> AppResult<GuardedPreview<Vec<PreviewEvent>>> {
     let provider = provider.as_deref().unwrap_or("codex");
-    let result = if let Some(events) = database_events(provider, &path) {
+    let result = if provider == "cursor" {
+        cursor::read(&path, expected.as_deref(), |events| {
+            events.iter().skip(offset).take(limit).cloned().collect()
+        })
+    } else if let Some(events) = database_events(provider, &path) {
         events.and_then(|events| {
             let revision = events_revision(provider, &path, &events)?;
             expect_revision(&revision, expected.as_deref())?;
@@ -313,12 +324,18 @@ pub fn prompts(
     expected: Option<String>,
 ) -> AppResult<GuardedPreview<UserPromptList>> {
     let provider = provider.as_deref().unwrap_or("codex");
-    let result = if let Some(events) = database_events(provider, &path) {
+    let result = if provider == "cursor" {
+        cursor::read(&path, expected.as_deref(), |events| {
+            crate::rollout::user_prompts_from_events(events, |event| {
+                matches!(event.role.as_str(), "assistant" | "reasoning" | "tool_call")
+            })
+        })
+    } else if let Some(events) = database_events(provider, &path) {
         events.and_then(|events| {
             let revision = events_revision(provider, &path, &events)?;
             expect_revision(&revision, expected.as_deref())?;
             let data = crate::rollout::user_prompts_from_events(events, |event| {
-                if matches!(provider, "cursor" | "opencode") {
+                if provider == "opencode" {
                     matches!(event.role.as_str(), "assistant" | "reasoning" | "tool_call")
                 } else {
                     event

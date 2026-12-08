@@ -24,6 +24,7 @@ use crate::paths;
 
 /// blob 摘要是 32 字节的 SHA-256。
 const BLOB_ID_LEN: usize = 32;
+pub(crate) const PREVIEW_BLOB_SQL: &str = "SELECT data FROM blobs WHERE id = ?1";
 
 /// 一个会话目录解析出来的原始信息，`SessionSummary` 与预览都由它派生。
 #[derive(Debug, Clone, Default)]
@@ -196,40 +197,46 @@ pub(crate) fn load_preview_events(session_dir: &Path) -> AppResult<Vec<PreviewEv
     let connection = open_readonly(&store)?;
     connection.busy_timeout(std::time::Duration::from_millis(250))?;
     connection.execute_batch("PRAGMA query_only=ON; BEGIN DEFERRED;")?;
-    load_preview_events_from_connection(&connection)
+    let root_id = preview_root_id(&connection)?;
+    load_preview_events_from_connection(&connection, root_id.as_deref(), |_, _| {})
 }
 
-pub(crate) fn load_preview_events_guarded(session_dir: &Path) -> AppResult<Vec<PreviewEvent>> {
-    let connection = crate::preview_revision::open_database(&store_path(session_dir))?;
-    load_preview_events_from_connection(&connection)
+pub(crate) fn preview_root_id(connection: &Connection) -> AppResult<Option<String>> {
+    let header = read_store_header_from_connection(connection)?;
+    Ok(header
+        .get("latestRootBlobId")
+        .and_then(Value::as_str)
+        .map(str::to_owned))
 }
 
-fn load_preview_events_from_connection(connection: &Connection) -> AppResult<Vec<PreviewEvent>> {
-    let header = read_store_header_from_connection(&connection)?;
-    let Some(root) = header.get("latestRootBlobId").and_then(Value::as_str) else {
+pub(crate) fn load_preview_events_from_connection(
+    connection: &Connection,
+    root_id: Option<&str>,
+    mut record: impl FnMut(String, Option<Vec<u8>>),
+) -> AppResult<Vec<PreviewEvent>> {
+    let Some(root) = root_id else {
         return Ok(Vec::new());
     };
 
     // Fetch only this conversation's referenced blobs, never scan the store.
-    let mut statement = connection.prepare("SELECT data FROM blobs WHERE id = ?1")?;
-    let Some(root_blob) = statement
+    let mut statement = connection.prepare(PREVIEW_BLOB_SQL)?;
+    let root_blob = statement
         .query_row([root], |row| row.get::<_, Vec<u8>>(0))
-        .optional()?
-    else {
-        return Ok(Vec::new());
-    };
+        .optional()?;
+    let children = root_blob.as_deref().map(child_blob_ids).unwrap_or_default();
+    record(root.to_owned(), root_blob);
     let mut events = Vec::new();
-    for id in child_blob_ids(&root_blob) {
-        let Some(data) = statement
+    for id in children {
+        let data = statement
             .query_row([&id], |row| row.get::<_, Vec<u8>>(0))
-            .optional()?
-        else {
-            continue;
-        };
-        let Ok(message) = serde_json::from_slice::<Value>(&data) else {
-            continue;
-        };
-        push_message_events(&mut events, &id, &message);
+            .optional()?;
+        if let Some(message) = data
+            .as_deref()
+            .and_then(|bytes| serde_json::from_slice(bytes).ok())
+        {
+            push_message_events(&mut events, &id, &message);
+        }
+        record(id, data);
     }
     Ok(events)
 }

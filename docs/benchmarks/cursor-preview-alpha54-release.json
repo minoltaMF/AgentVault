@@ -1,0 +1,3379 @@
+{
+  "versions": {
+    "baseline": "0.1.0-alpha.53",
+    "candidate": "0.1.0-alpha.54"
+  },
+  "rounds": 7,
+  "messages": 12000,
+  "text_bytes": 1024,
+  "page_size": 200,
+  "offsets": [
+    200,
+    400,
+    600,
+    800,
+    1000,
+    1200,
+    1400,
+    1600,
+    1800,
+    2000
+  ],
+  "deep_offset": 11800,
+  "node": "v24.22.3",
+  "platform": "win32",
+  "arch": "arm64",
+  "scope": "HTTP complete body latency. Fresh WebUI process for each run, warm OS file cache, stable same fixtures and alternating binary order. Checks page/timeline digests outside timing. Excludes frontend rendering.",
+  "summary": [
+    {
+      "store": "composer",
+      "label": "baseline",
+      "db_bytes": 18628608,
+      "first": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 340.4039159999993,
+        "p95_ms": 407.4394170000014,
+        "max_ms": 407.4394170000014,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "reopen": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 376.38041599999997,
+        "p95_ms": 408.01662500000384,
+        "max_ms": 408.01662500000384,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "timeline": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 417.5329589999965,
+        "p95_ms": 475.5388329999987,
+        "max_ms": 475.5388329999987,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "deep": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 358.25924999999916,
+        "p95_ms": 393.0331670000014,
+        "max_ms": 393.0331670000014,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "next_page": {
+        "samples": 70,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 365.2048329999998,
+        "p95_ms": 438.5281660000037,
+        "max_ms": 639.2574590000004,
+        "tail_sample_warning": null
+      },
+      "ten_pages": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 3810.2294999999867,
+        "p95_ms": 4014.0580429999973,
+        "max_ms": 4014.0580429999973,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      }
+    },
+    {
+      "store": "composer",
+      "label": "candidate",
+      "db_bytes": 18628608,
+      "first": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 338.9940829999978,
+        "p95_ms": 402.3420410000035,
+        "max_ms": 402.3420410000035,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "reopen": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 47.63562499999534,
+        "p95_ms": 54.15908299999137,
+        "max_ms": 54.15908299999137,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "timeline": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 122.54862499999581,
+        "p95_ms": 217.73875000000407,
+        "max_ms": 217.73875000000407,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "deep": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 46.141791999994894,
+        "p95_ms": 57.54775000000518,
+        "max_ms": 57.54775000000518,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "next_page": {
+        "samples": 70,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 45.49845800000185,
+        "p95_ms": 64.35250000000087,
+        "max_ms": 110.92116700000042,
+        "tail_sample_warning": null
+      },
+      "ten_pages": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 465.41687599998113,
+        "p95_ms": 601.7821239999976,
+        "max_ms": 601.7821239999976,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      }
+    },
+    {
+      "store": "agent",
+      "label": "baseline",
+      "db_bytes": 17833984,
+      "first": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 321.35054200000013,
+        "p95_ms": 345.14287499999045,
+        "max_ms": 345.14287499999045,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "reopen": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 325.00683300000674,
+        "p95_ms": 381.49225000000297,
+        "max_ms": 381.49225000000297,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "timeline": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 394.1669589999947,
+        "p95_ms": 422.22883400000137,
+        "max_ms": 422.22883400000137,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "deep": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 332.73916600000666,
+        "p95_ms": 363.52504199999385,
+        "max_ms": 363.52504199999385,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "next_page": {
+        "samples": 70,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 326.1432910000003,
+        "p95_ms": 365.87695799999346,
+        "max_ms": 389.08550000000105,
+        "tail_sample_warning": null
+      },
+      "ten_pages": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 3275.287790999995,
+        "p95_ms": 3471.6807070000214,
+        "max_ms": 3471.6807070000214,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      }
+    },
+    {
+      "store": "agent",
+      "label": "candidate",
+      "db_bytes": 17833984,
+      "first": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 304.47916700000496,
+        "p95_ms": 373.5925830000051,
+        "max_ms": 373.5925830000051,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "reopen": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 44.26166600000579,
+        "p95_ms": 59.10758299999725,
+        "max_ms": 59.10758299999725,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "timeline": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 126.0654169999907,
+        "p95_ms": 154.16783399999986,
+        "max_ms": 154.16783399999986,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "deep": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 44.651833000003535,
+        "p95_ms": 51.747833000001265,
+        "max_ms": 51.747833000001265,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      },
+      "next_page": {
+        "samples": 70,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 45.24741700000595,
+        "p95_ms": 59.02037499999278,
+        "max_ms": 98.88962499999616,
+        "tail_sample_warning": null
+      },
+      "ten_pages": {
+        "samples": 7,
+        "percentile_method": "nearest-rank",
+        "p50_ms": 482.2940430000017,
+        "p95_ms": 525.3539579999997,
+        "max_ms": 525.3539579999997,
+        "tail_sample_warning": "Fewer than 30 samples; P95 is descriptive only and may equal the maximum."
+      }
+    }
+  ],
+  "samples": [
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "first",
+      "ms": 333.12475000000006,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 382.375625,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 300.1493750000002,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 294.9711669999999,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 299.61008300000026,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 297.9234590000001,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 299.1970839999999,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 297.6919160000002,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 298.3439999999996,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 305.715291,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 301.0962089999998,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 301.7822079999996,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 300.8413329999994,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 300.6710830000002,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "first",
+      "ms": 311.83299999999963,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 113.24587500000052,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 44.48454200000015,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 40.093667000000096,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 41.18812499999967,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 41.27154100000007,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 40.4497080000001,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 40.42845799999941,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 40.866667000000234,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 40.74883299999965,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 44.80904200000077,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 42.06120800000008,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 46.280125000000226,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 48.45287499999995,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "first",
+      "ms": 281.0816249999998,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 336.16733400000066,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 285.63845800000036,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 279.8238330000004,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 283.309209,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 277.03049999999985,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 277.5279580000006,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 279.0052919999998,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 275.99324999999953,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 272.8185000000012,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 268.184874999999,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 269.12104200000067,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 287.87254100000064,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 1,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 264.9684579999994,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "first",
+      "ms": 254.79433400000016,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 108.42625000000044,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 40.3142080000016,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 40.86791699999958,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 40.62883300000067,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 45.862708000000566,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 40.20399999999972,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 39.36779099999876,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 40.39820800000052,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 40.68199999999888,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 40.16212500000074,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 39.72279100000014,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 40.36658299999908,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 1,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 40.470916999998735,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "first",
+      "ms": 280.07574999999997,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 116.30270900000141,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 42.45024999999987,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 42.66424999999981,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 43.97020800000064,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 43.63454199999978,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 42.19329200000175,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 42.215541999999914,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 41.369416000001365,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 42.27687499999956,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 40.82066699999996,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 40.57379199999923,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 42.275125000000116,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 41.53166700000111,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "first",
+      "ms": 313.99524999999994,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 382.46141700000044,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 315.7613340000007,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 318.71179200000006,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 333.4404169999998,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 425.00283300000046,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 320.57229200000074,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 315.4356659999994,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 315.54870800000026,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 319.872374999999,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 324.6027919999997,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 329.3924580000021,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 315.9817919999987,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 315.2705829999977,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "first",
+      "ms": 270.37433299999975,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 115.88245800000004,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 45.1082499999975,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 42.17445900000166,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 40.91466700000092,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 41.442833000000974,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 42.17204100000163,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 42.5267500000009,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 41.46733300000051,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 40.661166000001685,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 41.589625000000524,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 43.83445899999788,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 42.6873749999977,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 2,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 41.2609999999986,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "first",
+      "ms": 297.9147499999999,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 370.9705419999991,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 293.97291699999914,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 323.1999160000014,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 288.804709,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 311.37287500000093,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 307.2494169999991,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 296.9172089999993,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 307.3422920000012,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 290.36149999999907,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 292.19216700000106,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 294.6930840000023,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 310.3580000000002,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 2,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 325.78900000000067,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "first",
+      "ms": 340.4039159999993,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 414.2520420000001,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 339.52087499999834,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 328.79120800000237,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 328.8125,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 393.2509579999969,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 365.2048329999998,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 639.2574590000004,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 379.72908299999835,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 336.0054999999993,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 345.47008300000016,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 393.72554200000013,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 358.25924999999916,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 376.38041599999997,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "first",
+      "ms": 354.7137500000026,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 136.8457500000004,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 50.22491700000319,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 43.670083000000886,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 45.49845800000185,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 75.59837499999776,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 51.23808300000019,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 45.478832999997394,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 43.29091700000208,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 62.18695800000205,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 51.29766699999891,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 46.689000000002125,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 44.975415999997495,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 45.44654100000116,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "first",
+      "ms": 320.7676670000001,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 419.1677500000005,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 328.96970800000054,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 328.1256250000006,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 335.2023330000011,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 315.198124999999,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 331.66045799999847,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 301.88795799999934,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 339.36287500000253,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 341.33695900000384,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 308.96983299999556,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 323.86541600000055,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 315.13166700000147,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 3,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 321.9265830000004,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "first",
+      "ms": 332.54441699999734,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 115.94654199999786,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 46.213416999999026,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 44.00800000000163,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 45.44129200000316,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 45.24741700000595,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 44.137290999999095,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 42.73724999999831,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 46.585791000004974,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 45.579665999997815,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 45.5882500000007,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 45.35299999999552,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 46.67004199999792,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 3,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 54.355499999997846,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "first",
+      "ms": 324.744749999998,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 122.54862499999581,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 49.55062499999622,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 49.63916700000118,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 43.379916999998386,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 45.5501660000009,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 42.2375419999953,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 49.333708999998635,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 41.98387499999808,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 44.979292000003625,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 53.49583299999358,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 45.26674999999523,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 44.322542000001704,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 44.518332999999984,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "first",
+      "ms": 377.4464999999982,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 456.27737499999785,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 366.02720899999986,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 394.7818750000006,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 442.4320419999931,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 507.36370900000475,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 376.7971249999973,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 336.7928749999992,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 412.6767499999987,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 395.25133300000016,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 393.98558400000184,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 387.9495410000018,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 393.0331670000014,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 382.50362500000483,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "first",
+      "ms": 312.9964160000018,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 154.16783399999986,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 53.967875000002095,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 43.51770899999974,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 98.88962499999616,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 48.18020800000522,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 46.88062499999796,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 45.71766700000444,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 45.23229100000026,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 45.50841599999694,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 54.45587499999965,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 43.00366699999722,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 41.80937499999709,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 4,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 43.37304199999926,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "first",
+      "ms": 321.35054200000013,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 399.9290409999958,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 343.4955420000042,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 331.262708000002,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 343.9230000000025,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 323.6277920000066,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 354.2442499999961,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 380.7929159999985,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 326.1432910000003,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 337.0121250000011,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 341.762917,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 359.616958000006,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 342.6803329999966,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 4,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 327.5764999999956,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "first",
+      "ms": 387.71137499999895,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 475.5388329999987,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 362.47079099999974,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 394.2003329999934,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 370.50100000000384,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 376.4200830000045,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 406.5927919999958,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 357.1044589999947,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 389.64687499999854,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 368.0583750000005,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 400.6152499999953,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 363.9475420000017,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 362.5934169999964,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 408.01662500000384,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "first",
+      "ms": 402.3420410000035,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 130.9306660000002,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 64.35250000000087,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 58.722083000000566,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 46.87366699999984,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 47.814040999997815,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 46.677959000000556,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 45.758874999999534,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 42.1081669999985,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 48.143708999996306,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 48.596166000002995,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 44.04120800000237,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 47.144625000000815,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 47.63562499999534,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "first",
+      "ms": 336.3422090000022,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 422.22883400000137,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 326.5664590000015,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 343.73391699999775,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 324.62075000000186,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 361.4469170000011,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 353.60654200000135,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 328.87433299999975,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 389.08550000000105,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 346.63666699999885,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 318.79141700000037,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 337.0447920000006,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 332.73916600000666,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 5,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 381.49225000000297,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "first",
+      "ms": 304.47916700000496,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 135.05604199999652,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 44.79387500000303,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 41.50158399999782,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 47.64879199999996,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 48.845500000003085,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 41.44208300000173,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 48.671666000002006,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 60.72520899999654,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 50.71979200000351,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 47.90191699999559,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 50.04362499999843,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 44.651833000003535,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 5,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 59.10758299999725,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "first",
+      "ms": 350.9238340000011,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 217.73875000000407,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 110.92116700000042,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 54.244707999998354,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 55.215541999998095,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 55.69408300000214,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 58.699000000000524,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 53.75387499999488,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 48.3311659999963,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 46.01600000000326,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 45.97379200000432,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 72.93279099999927,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 57.54775000000518,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 49.213958000000275,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "first",
+      "ms": 335.6410420000029,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 417.5329589999965,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 346.99837500000285,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 365.35916700000234,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 431.2863329999964,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 363.4292920000007,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 392.58699999999226,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 408.6953330000106,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 372.50554099999135,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 379.3409580000007,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 438.1973750000034,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 399.223708000005,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 374.6046250000072,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 390.7699169999978,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "first",
+      "ms": 373.5925830000051,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 134.08370799999102,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 58.31549999999697,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 51.060874999995576,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 51.495917000007466,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 50.18766599999799,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 48.46104199999536,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 59.02037499999278,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 53.14512499999546,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 46.91345899998851,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 44.3023749999993,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 43.14091699999699,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 47.87600000000384,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 6,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 44.26166600000579,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "first",
+      "ms": 345.14287499999045,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 392.74524999999267,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 332.1827920000069,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 329.4517080000078,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 341.11500000000524,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 329.85137499999837,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 354.0765410000022,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 353.5098330000037,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 365.87695799999346,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 364.177125000002,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 384.70587499999965,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 316.7335000000021,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 343.57333300000755,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 6,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 325.00683300000674,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "first",
+      "ms": 407.4394170000014,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 467.9636670000036,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 393.86599999999453,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 338.5689169999969,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 360.62358299999323,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 393.44037499999104,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 370.1142499999987,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 357.34500000000116,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 413.56037500000093,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 438.5281660000037,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 364.45891700001084,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 379.7239169999957,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 356.28495900001144,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 357.203416999997,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "first",
+      "ms": 338.9940829999978,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "timeline",
+      "ms": 117.3492499999993,
+      "digest": "976c0682f8d1e6e94f12a2f0fa1995b3ed20e5e7dee8e01a8fecfecb0b47635c"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-200",
+      "ms": 47.26829199999338,
+      "digest": "9655e5e9d41279ceb9df46fcdb3f871d95825d9636c3becd45162c04287aedd6"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-400",
+      "ms": 47.232792000009795,
+      "digest": "4d0cf7287f26ef4603ef9c50c0810cb9fbc2d4771dfbad2b0a5398ded29642f3"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-600",
+      "ms": 46.10916599999473,
+      "digest": "5213f2eabfa1b2d95b3e9aab2129fc86d9cb6ea282c7bc210210530674caee74"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-800",
+      "ms": 45.31879099999787,
+      "digest": "97b1ab7cbccab8331dfeb727bd3b301521e9a97377295a710a03421388fbbef5"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1000",
+      "ms": 43.17504200000258,
+      "digest": "b290a68dcaae4c55486b331b7656883bfc31945cebb7c9c123c5132ad20d59d7"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1200",
+      "ms": 43.7125420000084,
+      "digest": "acd71b92eb36b2a339ac7688fa12fdf08b8a2982570d5451941c4590925773a8"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1400",
+      "ms": 45.24558400000387,
+      "digest": "becd239c056bb09a3bf09e07699dd57784f4ed5d07cb8f71c11d56e16d7e8791"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1600",
+      "ms": 49.685874999995576,
+      "digest": "1dffe1eee6617326cf6917413205f6758589dd438b5bdb1bbf9f4d86a733dcc6"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-1800",
+      "ms": 49.65837499999907,
+      "digest": "4da79b10d2e7e8177cd427cc9aa085a3ba0fa72de631b21a89af8b6565e21031"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "next-2000",
+      "ms": 45.57466700000805,
+      "digest": "d8951126798529cf5d8763ced9035655463a1b3658978ee2c37ec076d77d0d4a"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "deep",
+      "ms": 46.141791999994894,
+      "digest": "ce57102aab92a071ba7da8a4d5defc73ac07de3fc9b3d3cd11112df6fa01dd81"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "composer",
+      "phase": "reopen",
+      "ms": 54.15908299999137,
+      "digest": "ed74976c9f27ff342cf063601baa5750fb59512d734e2d0a730544696355b37f"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "first",
+      "ms": 332.90250000001106,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 394.1669589999947,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 327.84466699999757,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 318.5633749999979,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 320.47062500000175,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 322.69087500000023,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 319.22416599999997,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 365.4175830000022,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 329.05145900000934,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 321.6729999999952,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 320.1973750000034,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 330.1546659999876,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 363.52504199999385,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 7,
+      "label": "baseline",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 314.7913339999941,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "first",
+      "ms": 296.2075829999958,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "timeline",
+      "ms": 126.0654169999907,
+      "digest": "d583b8a2daf1ef8fb7cd338cb334c9bfbf049ea1b3c4d7122719899cd84e5518"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-200",
+      "ms": 53.36729200000991,
+      "digest": "c0936fe06a95e65ec8f0136420d72879bbb31604e66333b88dace5db94843572"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-400",
+      "ms": 46.11662500000966,
+      "digest": "1d0e3c8b0cdf719bb4636b68d85fae7c0fc408b7fb94c988596f2efef529aaf4"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-600",
+      "ms": 46.344458999999915,
+      "digest": "4d412a0fc7794aa14265d68e29be088890823ef761a04adbb782639095447d86"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-800",
+      "ms": 43.34691700000258,
+      "digest": "725514cfd6900e08c967a4a08b8e3bb27e41c59906b06fdd53f189a411dd896e"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1000",
+      "ms": 43.995834000001196,
+      "digest": "4dbaee855636584a9fd11eb5da65b786f835af9143b330caa6f4a989621bde2d"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1200",
+      "ms": 42.888916000010795,
+      "digest": "6963e441025eb750a33cb4cc579d6f3fe354d4b573ed2db6852539e887727690"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1400",
+      "ms": 78.12791700000525,
+      "digest": "15ecba1dc043232ae5474842595ef8fd9286f17e7d047f9a9df7e86a0bad63ee"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1600",
+      "ms": 45.615499999999884,
+      "digest": "bdd44c32ed44798dd7e92c9885ebd0c73473b0a232e8d8055e361e0d61a2b4d2"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-1800",
+      "ms": 43.41324999999779,
+      "digest": "e961e80149601c2c867187610e687e1e8b0944ad85d28c3f280ae7a4c6692a4e"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "next-2000",
+      "ms": 57.35845799998788,
+      "digest": "8d0cac8700245ecffc540acc8d3ab1d31a8bd022b26b8fe43887db0da20c0400"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "deep",
+      "ms": 51.747833000001265,
+      "digest": "37bf8a6f5c081eb6471b60a7009e845de30b03ef4a0197627d3ed0b55ac1e0d8"
+    },
+    {
+      "round": 7,
+      "label": "candidate",
+      "store": "agent",
+      "phase": "reopen",
+      "ms": 45.19587500000489,
+      "digest": "129e0e1d635ef2ff5f96407316f11f3d35ea0900d78e99d98c8685f603674ecf"
+    }
+  ]
+}
