@@ -76,3 +76,11 @@ test("source presentation survives return but resets when a directory changes", 
   assert.equal(cache.view("/codex", "/new-claude").sourcesExpanded, undefined);
   assert.equal(cache.view("/codex", "/new-claude").sourceDetails, undefined);
 });
+
+test("Grok reconciliation cache follows both native roots", () => {
+  const cache = createWorkbenchCache();
+  cache.source("grok", "/g", "/codex", "/cursor1").completed = completed;
+  assert.equal(cache.source("grok", "/g", "/codex", "/cursor1").completed, completed);
+  assert.equal(cache.source("grok", "/g", "/codex", "/cursor2").completed, null);
+  assert.equal(cache.source("grok", "/g", "/codex", "/cursor1").completed, null);
+});

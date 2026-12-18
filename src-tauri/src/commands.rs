@@ -1386,6 +1386,7 @@ pub fn start_workbench_scan(
     copilot_dir: Option<String>,
     antigravity_dir: Option<String>,
     opencode_dir: Option<String>,
+    cursor_dir: Option<String>,
 ) -> AppResult<crate::workbench_scan::ScanStarted> {
     crate::workbench_scan::start_workbench_scan(
         provider,
@@ -1403,6 +1404,7 @@ pub fn start_workbench_scan(
         cline_dir,
         copilot_dir,
         antigravity_dir,
+        cursor_dir,
     )
 }
 #[tauri::command]

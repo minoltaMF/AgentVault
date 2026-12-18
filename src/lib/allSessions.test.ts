@@ -44,6 +44,7 @@ test("scan progress uses observed counts without assuming a final total", () => 
 
 test("Grok Build distinguishes the Cursor library, agent store, transcript fallback and CLI", () => {
   assert.notEqual(providerLabel("cursor"), providerLabel("grok"));
+  assert.equal(sessionProviderLabel({ provider: "grok", source: "agent-migrated" }), "Grok Build Agents（迁移副本）");
   assert.equal(sessionProviderLabel({ provider: "grok", source: "agent-host" }), "Grok Build Agents");
   assert.equal(sessionProviderLabel({ provider: "grok", source: "agent-transcript" }), "Grok Build Agents（仅转录）");
   assert.equal(sessionProviderLabel({ provider: "grok", source: "cli" }), "Grok Build CLI");

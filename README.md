@@ -18,7 +18,7 @@ Codex、Claude、Qoder CLI、腾讯 WorkBuddy、Grok Build（Agents 与 CLI）�
 
 统一工作台的 Codex / Claude 用量分析支持 UTC 日期筛选、近 7 / 30 天、按日 Token / 已知费用趋势和高消耗日期排序；点击日期联动会话、模型与项目汇总。新增最近 7/30 天与上一周期的 Token、已知费用差额对比，可直接查看两期明细；缺少记录、日期或读取不完整时暂停涨跌比较。缺失日期的用量只计入全部日期，旧用量缓存可通过「安全重建缓存」备份后重建。
 
-当前版本为 `0.1.0-alpha.57` internal alpha draft candidate；范围、平台状态和未覆盖能力见 [发布说明](docs/releases/0.1.0-alpha.57.md)。
+当前版本为 `0.1.0-alpha.58` internal alpha draft candidate；范围、平台状态和未覆盖能力见 [发布说明](docs/releases/0.1.0-alpha.58.md)。
 
 [查看功能](#功能模块) · [进阶功能](#进阶功能) · [常见问题](#常见问题) · [开发与打包](#开发与打包)
 
@@ -59,7 +59,7 @@ Cursor 的会话存在一个共享数据库里，改动方式和其他三个工�
 
 ## 安装
 
-AgentVault 目前没有公开稳定包。`0.1.0-alpha.57` 由版本标签触发 CI 生成内部 draft 制品；应从 AgentVault 仓库取得与目标 tag 对应且通过 CI 的制品，不能把 [cc-sessions Releases](https://github.com/ccpopy/cc-sessions/releases/latest) 中的上游程序当作 AgentVault。下列制品名称因兼容性而保留，本轮不迁移包名、binary 名或安装标识。
+AgentVault 目前没有公开稳定包。`0.1.0-alpha.58` 由版本标签触发 CI 生成内部 draft 制品；应从 AgentVault 仓库取得与目标 tag 对应且通过 CI 的制品，不能把 [cc-sessions Releases](https://github.com/ccpopy/cc-sessions/releases/latest) 中的上游程序当作 AgentVault。下列制品名称因兼容性而保留，本轮不迁移包名、binary 名或安装标识。
 
 | 系统与用途 | 推荐下载 | 说明 |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ AgentVault 目前没有公开稳定包。`0.1.0-alpha.57` 由版本标签触发 
 
 Release 最下方的 `Source code (zip)` 和 `Source code (tar.gz)` 是 GitHub 自动生成的源码压缩包，不是桌面版安装包。
 
-本批开发范围、验证及限制见 [alpha.57 发布说明](docs/releases/0.1.0-alpha.57.md)。
+本批开发范围、验证及限制见 [alpha.58 发布说明](docs/releases/0.1.0-alpha.58.md)。
 
 第一次打开后，到设置页确认所需来源的数据路径；DSH 配置 home 目录，Hermes 配置包含 state.db 的目录，ZCode 配置包含 cli/db/db.sqlite 的 home 目录。应用会尝试使用默认位置，没有安装的工具可以留空。
 
@@ -151,7 +151,7 @@ Codex 与 Claude Code 之间可以互相转换。Cursor 只能转出，可以转
 
 ### Cursor 会话
 
-Cursor 已更名为 [Grok Build](https://grok.com/news/cursor-is-now-grok-build)。从侧栏的 Grok Build (Cursor) 访问本地 Composer 数据库和旧版 cursor-agent 会话。默认保留 `Cursor/User/globalStorage/state.vscdb` 与 `~/.cursor/chats` 路径。新版 Agents 窗口请到「全部会话」读取 Grok Build (Agents / CLI)，配置目录为 `GROK_HOME` 或 `~/.grok`。可读取本地 host-native 会话和旧版 CLI。仅有 JSONL 镜像时标为「仅转录」，内容可能不完整。迁移副本不重复列出，迁移后新增的对话尚无法保证完整。详见[格式与范围](docs/releases/0.1.0-alpha.57.md)。
+Cursor 已更名为 [Grok Build](https://grok.com/news/cursor-is-now-grok-build)。从侧栏的 Grok Build (Cursor) 访问本地 Composer 数据库和旧版 cursor-agent 会话。默认保留 `Cursor/User/globalStorage/state.vscdb` 与 `~/.cursor/chats` 路径。新版 Agents 窗口请到「全部会话」读取 Grok Build (Agents / CLI)，配置目录为 `GROK_HOME` 或 `~/.grok`。可读取本地原生会话、迁移副本和旧版 CLI。读取后展开「迁移对账」，可按完整 ID 核对原 Cursor 会话的用户与助手正文，查看续聊条数、分歧及单侧记录。仅有 JSONL 镜像时标为「仅转录」。不同 ID 的记录不会自动合并，所有副本均保留。详见[格式与范围](docs/releases/0.1.0-alpha.58.md)。
 
 Cursor 的会话不是一个会话一个文件，而是全部存在 `state.vscdb` 这一个数据库里，所以有几点和其他工具不同。
 

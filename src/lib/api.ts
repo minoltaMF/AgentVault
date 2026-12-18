@@ -201,7 +201,17 @@ export type SessionSummary = {
   resume_command: string;
 };
 
+export type GrokMigrationRow = {
+  id: string;
+  status: "duplicate" | "continued" | "shorter" | "diverged" | "unmatched" | "old_only" | "unverified";
+  old_messages: number | null;
+  new_messages: number | null;
+  added: number | null;
+  path: string | null;
+};
+
 export type WorkbenchScanStatus = {
+  migration?: GrokMigrationRow[];
   job_id: number;
   state: "running" | "completed" | "cancelled" | "failed";
   phase: string;
@@ -1062,8 +1072,8 @@ export const api = {
   listSessions: (provider: SessionProvider, codexDir: string, claudeDir?: string, opencodeDir?: string, cursorDir?: string) =>
     invokeCommand<SessionSummary[]>("list_sessions", { provider, codexDir, claudeDir, opencodeDir, cursorDir }),
 
-  startWorkbenchScan: (provider: "codex" | "claude" | "qoder" | "workbuddy" | "grok" | "pi" | "dsh" | "hermes" | "opencode" | "zcode" | "qwen" | "cline" | "copilot" | "antigravity", codexDir: string, claudeDir: string, qoderDir?: string, workbuddyDir?: string, grokDir?: string, piDir?: string, dshDir?: string, hermesDir?: string, opencodeDir?: string, zcodeDir?: string, qwenDir?: string, clineDir?: string, copilotDir?: string, antigravityDir?: string) =>
-    invokeCommand<{ job_id: number }>("start_workbench_scan", { provider, codexDir, claudeDir, qoderDir, workbuddyDir, grokDir, piDir, dshDir, hermesDir, opencodeDir, zcodeDir, qwenDir, clineDir, copilotDir, antigravityDir }),
+  startWorkbenchScan: (provider: "codex" | "claude" | "qoder" | "workbuddy" | "grok" | "pi" | "dsh" | "hermes" | "opencode" | "zcode" | "qwen" | "cline" | "copilot" | "antigravity", codexDir: string, claudeDir: string, qoderDir?: string, workbuddyDir?: string, grokDir?: string, piDir?: string, dshDir?: string, hermesDir?: string, opencodeDir?: string, zcodeDir?: string, qwenDir?: string, clineDir?: string, copilotDir?: string, antigravityDir?: string, cursorDir?: string) =>
+    invokeCommand<{ job_id: number }>("start_workbench_scan", { provider, codexDir, claudeDir, qoderDir, workbuddyDir, grokDir, piDir, dshDir, hermesDir, opencodeDir, zcodeDir, qwenDir, clineDir, copilotDir, antigravityDir, cursorDir }),
   workbenchScanStatus: (jobId: number) => invokeCommand<WorkbenchScanStatus>("workbench_scan_status", { jobId }),
   cancelWorkbenchScan: (jobId: number) => invokeCommand<void>("cancel_workbench_scan", { jobId }),
   groupByProject: (provider: SessionProvider, codexDir: string, claudeDir?: string, opencodeDir?: string, cursorDir?: string) =>

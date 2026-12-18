@@ -73,7 +73,7 @@ fn visible_meta(root: &Path, path: &Path) -> AppResult<Option<Value>> {
         return Err(invalid());
     }
     match m["origin"].as_str() {
-        Some("host-native") if !super::hidden(&m) => Ok(Some(m)),
+        Some("host-native" | "migrated-from-renderer-cas") if !super::hidden(&m) => Ok(Some(m)),
         Some("host-native" | "migrated-from-renderer-cas") => Ok(None),
         _ => Err(invalid()),
     }
@@ -135,10 +135,24 @@ pub(crate) fn parse(
     cancel: Option<&AtomicBool>,
     metadata_only: bool,
 ) -> AppResult<Option<SessionSummary>> {
+    Ok(parse_with_events(root, path, cancel, metadata_only, true)?.map(|(session, _)| session))
+}
+
+pub(crate) fn parse_with_events(
+    root: &Path,
+    path: &Path,
+    cancel: Option<&AtomicBool>,
+    metadata_only: bool,
+    include_migrated: bool,
+) -> AppResult<Option<(SessionSummary, Vec<PreviewEvent>)>> {
     ensure_not_cancelled(cancel)?;
     let Some(m) = visible_meta(root, path)? else {
         return Ok(None);
     };
+    let migrated = m["origin"] == "migrated-from-renderer-cas";
+    if migrated && !include_migrated {
+        return Ok(None);
+    }
     // Search projects the current WAL snapshot immediately after resolution.
     // A titled native session needs no second full body read for that step.
     let events = if metadata_only && m["title"].as_str().is_some_and(|s| !s.is_empty()) {
@@ -171,7 +185,9 @@ pub(crate) fn parse(
         stat.len(),
     );
     session.source = Some(
-        if is_db(path) {
+        if is_db(path) && migrated {
+            "agent-migrated"
+        } else if is_db(path) {
             "agent-host"
         } else {
             "agent-transcript"
@@ -183,7 +199,7 @@ pub(crate) fn parse(
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .insert(path.into(), root.into());
-    Ok(Some(session))
+    Ok(Some((session, events)))
 }
 
 pub(super) fn root(path: &Path) -> AppResult<PathBuf> {

@@ -31,6 +31,8 @@ pub struct ScanStatus {
     pub errors_truncated: bool,
     pub error: Option<String>,
     pub results: Vec<SessionSummary>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub migration: Option<Vec<crate::grok_sessions::migration::Entry>>,
 }
 #[derive(Serialize)]
 pub struct ScanStarted {
@@ -38,6 +40,7 @@ pub struct ScanStarted {
 }
 struct Job {
     scope: String,
+    cursor_root: Option<PathBuf>,
     cancel: AtomicBool,
     status: Mutex<ScanStatus>,
 }
@@ -50,6 +53,7 @@ impl Job {
     fn new(id: u64) -> Self {
         Self {
             scope: String::new(),
+            cursor_root: None,
             cancel: AtomicBool::new(false),
             status: Mutex::new(ScanStatus {
                 job_id: id,
@@ -63,6 +67,7 @@ impl Job {
                 errors_truncated: false,
                 error: None,
                 results: vec![],
+                migration: None,
             }),
         }
     }
@@ -116,6 +121,7 @@ pub fn start_workbench_scan(
     cline_dir: Option<String>,
     copilot_dir: Option<String>,
     antigravity_dir: Option<String>,
+    cursor_dir: Option<String>,
 ) -> AppResult<ScanStarted> {
     let root = match provider.as_str() {
         "codex" => PathBuf::from(&codex_dir),
@@ -153,12 +159,16 @@ pub fn start_workbench_scan(
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     let mut new_job = Job::new(id);
     new_job.scope = scope.clone();
+    if provider == "grok" {
+        new_job.cursor_root = cursor_dir.map(PathBuf::from);
+    }
     let job = Arc::new(new_job);
     {
         let mut all = jobs().lock().unwrap_or_else(|e| e.into_inner());
         // Reattach after an uncertain start response instead of scanning the same source twice.
         if let Some((id, _)) = all.iter().find(|(_, j)| {
             j.scope == scope
+                && j.cursor_root == job.cursor_root
                 && j.status.lock().unwrap_or_else(|e| e.into_inner()).state == "running"
         }) {
             return Ok(ScanStarted { job_id: *id });
@@ -247,6 +257,11 @@ pub fn workbench_scan_status(job_id: u64) -> AppResult<ScanStatus> {
         errors: s.errors.clone(),
         errors_truncated: s.errors_truncated,
         error: s.error.clone(),
+        migration: if s.state == "completed" {
+            s.migration.clone()
+        } else {
+            None
+        },
         results: if s.state == "running" {
             vec![]
         } else {
@@ -393,6 +408,23 @@ fn checked_process(
 }
 fn scan_grok(job: &Job, root: &Path) -> AppResult<()> {
     use crate::grok_sessions::{self, desktop};
+    let mut audit = match &job.cursor_root {
+        None => None,
+        Some(dir) if dir.as_os_str().is_empty() => Some(grok_sessions::migration::Audit::default()),
+        Some(dir) => {
+            job.current("reading_index", dir);
+            match grok_sessions::migration::Audit::open(dir, &job.cancel) {
+                Ok(a) => Some(a),
+                Err(AppError::Cancelled) => return Err(AppError::Cancelled),
+                Err(err) => {
+                    if !matches!(&err,AppError::Io(e) if e.kind()==std::io::ErrorKind::NotFound) {
+                        job.failure(dir, err);
+                    }
+                    Some(grok_sessions::migration::Audit::default())
+                }
+            }
+        }
+    };
     let mut listed = HashSet::new();
     for (folder, depth, extensions) in [
         ("sessions", 2, &["jsonl"][..]),
@@ -438,8 +470,14 @@ fn scan_grok(job: &Job, root: &Path) -> AppResult<()> {
             }
             if path.file_name().is_some_and(|n| n == "meta.json") {
                 let db = path.with_file_name("session.sqlite");
-                if desktop::id(root, &db).is_some() && !db.try_exists()? {
-                    job.failure(&db, "Grok Agents 缺少 session.sqlite");
+                if let Some(id) = desktop::id(root, &db) {
+                    if !matches!(fs::symlink_metadata(&db),Ok(m) if m.is_file() && !crate::path_safety::metadata_is_link_or_reparse(&m))
+                    {
+                        job.failure(&db, "Grok Agents 缺少可安全读取的 session.sqlite");
+                        if let Some(a) = &mut audit {
+                            a.failed(id);
+                        }
+                    }
                 }
                 return Ok(());
             }
@@ -453,18 +491,42 @@ fn scan_grok(job: &Job, root: &Path) -> AppResult<()> {
             job.check()?;
             job.current("reading", path);
             job.update(|s| s.discovered_files += 1);
-            match grok_sessions::parse_session(root, path, Some(&job.cancel)) {
-                Ok(Some(row)) => {
+            match desktop::parse_with_events(root, path, Some(&job.cancel), false, audit.is_some())
+            {
+                Ok(Some((row, events))) => {
+                    if let Some(a) = &mut audit {
+                        a.observe(&row, &events, &job.cancel)?;
+                    }
                     listed.insert(key);
                     job.update(|s| s.results.push(row));
                 }
-                Ok(None) => {}
+                Ok(None) => {
+                    if let Some(a) = &mut audit {
+                        a.exclude(id);
+                    }
+                }
                 Err(AppError::Cancelled) => return Err(AppError::Cancelled),
-                Err(e) => job.failure(path, e),
+                Err(e) => {
+                    job.failure(path, e);
+                    if let Some(a) = &mut audit {
+                        a.failed(id);
+                    }
+                }
             }
             job.update(|s| s.processed_files += 1);
             Ok(())
         })?;
+    }
+    if let Some(a) = audit {
+        job.check()?;
+        let complete = job
+            .status
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .failed_files
+            == 0;
+        let report = a.finish(complete);
+        job.update(|s| s.migration = Some(report));
     }
     Ok(())
 }
@@ -706,6 +768,46 @@ fn scan(job: &Job, provider: &str, root: &Path) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn grok_migrated_rows_are_readable_even_without_a_legacy_store() -> AppResult<()> {
+        let temp = crate::readonly_source::test_support::tempdir()?;
+        let root = temp.path();
+        let dir = root.join("agent-host-daemon/sessions/copied");
+        fs::create_dir_all(&dir)?;
+        fs::write(
+            dir.join("meta.json"),
+            r#"{"schemaVersion":1,"sessionId":"copied","origin":"migrated-from-renderer-cas"}"#,
+        )?;
+        let db = rusqlite::Connection::open(dir.join("session.sqlite"))?;
+        db.execute_batch(r#"CREATE TABLE cursorDiskKV(key TEXT PRIMARY KEY,value BLOB);
+            INSERT INTO cursorDiskKV VALUES('agentHost:prompt:000000000001',zeroblob(32));
+            INSERT INTO cursorDiskKV VALUES('agentKv:blob:'||lower(hex(zeroblob(32))),'{"role":"assistant","content":"continued after migration"}');"#)?;
+        let mut job = Job::new(0);
+        job.cursor_root = Some(root.join("absent"));
+        scan(&job, "grok", root)?;
+        let status = job.status.lock().unwrap();
+        assert_eq!(status.results.len(), 1);
+        let session = &status.results[0];
+        assert_eq!(session.source.as_deref(), Some("agent-migrated"));
+        let report = status.migration.as_ref().unwrap();
+        assert_eq!(report.len(), 1);
+        assert_eq!(
+            report[0].status,
+            crate::grok_sessions::migration::Status::Unverified
+        );
+        assert_eq!(
+            report[0].path.as_deref(),
+            Some(session.rollout_path.as_str())
+        );
+        let events = crate::grok_sessions::events(&session.rollout_path, None)?;
+        assert_eq!(
+            crate::rollout::preview_event_text(&events[0]),
+            "continued after migration"
+        );
+        assert!(!root.join("absent").exists());
+        Ok(())
+    }
+
     #[test]
     fn grok_agents_without_legacy_directory_prefer_native_and_isolate_failures() -> AppResult<()> {
         let temp = crate::readonly_source::test_support::tempdir()?;
@@ -996,12 +1098,14 @@ mod tests {
             None,
             None,
             None,
+            None,
         )
         .is_err());
         assert!(start_workbench_scan(
             "cursor".into(),
             "".into(),
             "".into(),
+            None,
             None,
             None,
             None,
@@ -1033,6 +1137,7 @@ mod tests {
             "claude".into(),
             "".into(),
             root.to_string_lossy().into_owned(),
+            None,
             None,
             None,
             None,

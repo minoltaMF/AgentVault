@@ -3,8 +3,8 @@ import { api, type SessionSummary, type WorkbenchScanStatus } from "@/lib/api";
 import { requestGeneration, type WorkbenchProvider } from "@/lib/allSessions";
 import { workbenchCache } from "@/lib/workbenchCache";
 
-export function useWorkbenchSource(provider: WorkbenchProvider, root: string, codexRoot: string) {
-  const [cache] = useState(() => workbenchCache.source(provider, root, codexRoot));
+export function useWorkbenchSource(provider: WorkbenchProvider, root: string, codexRoot: string, cursorRoot = "") {
+  const [cache] = useState(() => workbenchCache.source(provider, root, codexRoot, cursorRoot));
   const [sessions, setSessions] = useState<SessionSummary[]>(() => cache.completed?.progress.results ?? []);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "error" | "cancelled" | "interrupted">(() => cache.completed ? "ready" : "idle");
   const [error, setError] = useState("");
@@ -31,7 +31,7 @@ export function useWorkbenchSource(provider: WorkbenchProvider, root: string, co
     const current = () => requests.current.current(request);
     setState("loading"); setError(""); setProgress(null); setCancelling(false);
     try {
-      const started = await api.startWorkbenchScan(provider, codexRoot, provider === "claude" ? root : "", provider === "qoder" ? root : undefined, provider === "workbuddy" ? root : undefined, provider === "grok" ? root : undefined, provider === "pi" ? root : undefined, provider === "dsh" ? root : undefined, provider === "hermes" ? root : undefined, provider === "opencode" ? root : undefined, provider === "zcode" ? root : undefined, provider === "qwen" ? root : undefined, provider === "cline" ? root : undefined, provider === "copilot" ? root : undefined, provider === "antigravity" ? root : undefined);
+      const started = await api.startWorkbenchScan(provider, codexRoot, provider === "claude" ? root : "", provider === "qoder" ? root : undefined, provider === "workbuddy" ? root : undefined, provider === "grok" ? root : undefined, provider === "pi" ? root : undefined, provider === "dsh" ? root : undefined, provider === "hermes" ? root : undefined, provider === "opencode" ? root : undefined, provider === "zcode" ? root : undefined, provider === "qwen" ? root : undefined, provider === "cline" ? root : undefined, provider === "copilot" ? root : undefined, provider === "antigravity" ? root : undefined, provider === "grok" ? cursorRoot : undefined);
       // A start response can arrive after navigation or a source-scope remount.
       if (!current()) { void api.cancelWorkbenchScan(started.job_id).catch(() => {}); return; }
       job.current = started.job_id;
@@ -68,7 +68,7 @@ export function useWorkbenchSource(provider: WorkbenchProvider, root: string, co
     } catch (error) {
       if (current()) { inFlight.current = false; setCancelling(false); setError(error instanceof Error ? error.message : String(error)); setState("error"); }
     }
-  }, [provider, root, codexRoot, cache]);
+  }, [provider, root, codexRoot, cursorRoot, cache]);
 
   const cancel = async () => {
     if (!inFlight.current) return;

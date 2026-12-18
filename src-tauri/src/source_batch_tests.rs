@@ -83,6 +83,7 @@ fn workbench_four_sources_search_and_preview_share_exact_positions() -> AppResul
             None,
             None,
             None,
+            None,
         )?;
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         loop {
@@ -349,6 +350,7 @@ fn batch11_workbench_scans_searches_and_locates_readonly_content() -> AppResult<
             dirs.cline_dir.clone(),
             dirs.copilot_dir.clone(),
             dirs.antigravity_dir.clone(),
+            None,
         )?;
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         let sessions = loop {

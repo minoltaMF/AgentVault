@@ -36,6 +36,7 @@ export function providerLabel(provider: string | null | undefined): string {
 /** 工作台的 Grok 来源同时包含新版 Agents 窗口和旧版 CLI。 */
 export function sessionProviderLabel(session: Pick<SessionSummary, "provider" | "source">): string {
   if (session.provider === "grok") {
+    if (session.source === "agent-migrated") return "Grok Build Agents（迁移副本）";
     if (session.source === "agent-host") return "Grok Build Agents";
     if (session.source === "agent-transcript") return "Grok Build Agents（仅转录）";
     if (session.source === "cli") return "Grok Build CLI";

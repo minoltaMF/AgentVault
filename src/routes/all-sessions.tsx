@@ -9,6 +9,7 @@ import { providerLabel, sessionProviderLabel } from "@/lib/providerTheme";
 import { sessionIdentity } from "@/lib/sessionIdentity";
 import { api, type SessionSummary } from "@/lib/api";
 import { absoluteTime } from "@/lib/format";
+import { GrokMigrationReport } from "@/components/GrokMigrationReport";
 import { WorkbenchSources } from "@/components/WorkbenchSources";
 import { TopBar } from "@/components/TopBar";
 import { PreviewDialog, type PreviewJump } from "@/components/PreviewDialog";
@@ -25,15 +26,15 @@ const selectClass = "h-9 w-full min-w-0 rounded-md border border-input bg-backgr
 export default function AllSessionsRoute() {
   const settings = useSettings((s) => s.settings);
   if (!settings) return null;
-  return <Workbench key={JSON.stringify([settings.codex_dir, settings.claude_dir, settings.qoder_dir, settings.workbuddy_dir, settings.grok_dir, settings.pi_dir, settings.dsh_dir, settings.hermes_dir, settings.opencode_dir, settings.zcode_dir, settings.qwen_dir, settings.cline_dir, settings.copilot_dir, settings.antigravity_dir])} codexRoot={settings.codex_dir} claudeRoot={settings.claude_dir} qoderRoot={settings.qoder_dir ?? ""} workbuddyRoot={settings.workbuddy_dir ?? ""} grokRoot={settings.grok_dir ?? ""} piRoot={settings.pi_dir ?? ""} dshRoot={settings.dsh_dir ?? ""} hermesRoot={settings.hermes_dir ?? ""} opencodeRoot={settings.opencode_dir ?? ""} zcodeRoot={settings.zcode_dir ?? ""} qwenRoot={settings.qwen_dir ?? ""} clineRoot={settings.cline_dir ?? ""} copilotRoot={settings.copilot_dir ?? ""} antigravityRoot={settings.antigravity_dir ?? ""} />;
+  return <Workbench key={JSON.stringify([settings.codex_dir, settings.claude_dir, settings.qoder_dir, settings.workbuddy_dir, settings.grok_dir, settings.pi_dir, settings.dsh_dir, settings.hermes_dir, settings.opencode_dir, settings.zcode_dir, settings.qwen_dir, settings.cline_dir, settings.copilot_dir, settings.antigravity_dir, settings.cursor_dir])} cursorRoot={settings.cursor_dir ?? ""} codexRoot={settings.codex_dir} claudeRoot={settings.claude_dir} qoderRoot={settings.qoder_dir ?? ""} workbuddyRoot={settings.workbuddy_dir ?? ""} grokRoot={settings.grok_dir ?? ""} piRoot={settings.pi_dir ?? ""} dshRoot={settings.dsh_dir ?? ""} hermesRoot={settings.hermes_dir ?? ""} opencodeRoot={settings.opencode_dir ?? ""} zcodeRoot={settings.zcode_dir ?? ""} qwenRoot={settings.qwen_dir ?? ""} clineRoot={settings.cline_dir ?? ""} copilotRoot={settings.copilot_dir ?? ""} antigravityRoot={settings.antigravity_dir ?? ""} />;
 }
 
-function Workbench({ codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, piRoot, dshRoot, hermesRoot, opencodeRoot, zcodeRoot, qwenRoot, clineRoot, copilotRoot, antigravityRoot }: { codexRoot: string; claudeRoot: string; qoderRoot: string; workbuddyRoot: string; grokRoot: string; piRoot: string; dshRoot: string; hermesRoot: string; opencodeRoot: string; zcodeRoot: string; qwenRoot: string; clineRoot: string; copilotRoot: string; antigravityRoot: string }) {
+function Workbench({ cursorRoot, codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, piRoot, dshRoot, hermesRoot, opencodeRoot, zcodeRoot, qwenRoot, clineRoot, copilotRoot, antigravityRoot }: { cursorRoot: string; codexRoot: string; claudeRoot: string; qoderRoot: string; workbuddyRoot: string; grokRoot: string; piRoot: string; dshRoot: string; hermesRoot: string; opencodeRoot: string; zcodeRoot: string; qwenRoot: string; clineRoot: string; copilotRoot: string; antigravityRoot: string }) {
   const codex = useWorkbenchSource("codex", codexRoot, codexRoot);
   const claude = useWorkbenchSource("claude", claudeRoot, codexRoot);
   const qoder = useWorkbenchSource("qoder", qoderRoot, codexRoot);
   const workbuddy = useWorkbenchSource("workbuddy", workbuddyRoot, codexRoot);
-  const grok = useWorkbenchSource("grok", grokRoot, codexRoot);
+  const grok = useWorkbenchSource("grok", grokRoot, codexRoot, cursorRoot);
   const dsh = useWorkbenchSource("dsh", dshRoot, codexRoot);
   const hermes = useWorkbenchSource("hermes", hermesRoot, codexRoot);
   const opencode = useWorkbenchSource("opencode", opencodeRoot, codexRoot);
@@ -43,7 +44,7 @@ function Workbench({ codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, 
   const copilot = useWorkbenchSource("copilot", copilotRoot, codexRoot);
   const antigravity = useWorkbenchSource("antigravity", antigravityRoot, codexRoot);
   const pi = useWorkbenchSource("pi", piRoot, codexRoot);
-  const [savedView] = useState(() => workbenchCache.view(codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, piRoot, dshRoot, hermesRoot, opencodeRoot, zcodeRoot, qwenRoot, clineRoot, copilotRoot, antigravityRoot));
+  const [savedView] = useState(() => workbenchCache.view(codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, piRoot, dshRoot, hermesRoot, opencodeRoot, zcodeRoot, qwenRoot, clineRoot, copilotRoot, antigravityRoot, cursorRoot));
   const [indexed, setIndexed] = useState(savedView.indexed);
   const [indexLoading, setIndexLoading] = useState(false);
   const [indexError, setIndexError] = useState("");
@@ -93,7 +94,7 @@ function Workbench({ codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, 
   ]), [live, indexed, codex.checkedAt, claude.checkedAt, qoder.checkedAt, workbuddy.checkedAt, grok.checkedAt, pi.checkedAt, qwen.checkedAt, copilot.checkedAt]);
   const filtered = useMemo(() => workbenchSessions(all, { query, provider, project, archive }), [all, query, provider, project, archive]);
   const contentScopes = useMemo(() => workbenchSearchScopes(filtered), [filtered]);
-  const contentScopeKey = JSON.stringify([codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, piRoot, dshRoot, hermesRoot, opencodeRoot, zcodeRoot, qwenRoot, clineRoot, copilotRoot, antigravityRoot, query, provider, project, archive, contentScopes]);
+  const contentScopeKey = JSON.stringify([codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, piRoot, dshRoot, hermesRoot, opencodeRoot, zcodeRoot, qwenRoot, clineRoot, copilotRoot, antigravityRoot, cursorRoot, query, provider, project, archive, contentScopes]);
   const retainedContent = useMemo(() => contentSearchCache(contentScopeKey), [contentScopeKey]);
   const projects = useMemo(() => [...new Set(all.map((s) => s.cwd).filter(Boolean))].sort(), [all]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -109,7 +110,17 @@ function Workbench({ codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, 
     savedView.page = currentPage;
   }, [savedView, search, currentPage]);
   const busy = codex.state === "loading" || claude.state === "loading" || qoder.state === "loading" || workbuddy.state === "loading" || grok.state === "loading" || pi.state === "loading" || dsh.state === "loading" || hermes.state === "loading" || opencode.state === "loading" || zcode.state === "loading" || qwen.state === "loading" || cline.state === "loading" || copilot.state === "loading" || antigravity.state === "loading";
-  const sources = [{ name: "Codex", root: codexRoot, data: codex }, { name: "Claude", root: claudeRoot, data: claude }, { name: "Qoder CLI", root: qoderRoot, data: qoder }, { name: "WorkBuddy", root: workbuddyRoot, data: workbuddy }, { name: providerLabel("grok"), root: grokRoot, data: grok }, { name: "Pi", root: piRoot, data: pi },{name:"DeepSeek Harness",root:dshRoot,data:dsh},{name:"Hermes Agent",root:hermesRoot,data:hermes},{name:"OpenCode",root:opencodeRoot,data:opencode},{name:"ZCode",root:zcodeRoot,data:zcode},{name:"Qwen Code",root:qwenRoot,data:qwen}, {name:"Cline CLI/Desktop",root:clineRoot,data:cline}, {name:"GitHub Copilot CLI",root:copilotRoot,data:copilot}, {name:"Antigravity",root:antigravityRoot,data:antigravity}];
+  const openPreview = (session: SessionSummary, button: HTMLButtonElement) => {
+    previewButton.current = button;
+    setPreview(session);
+    setPreviewOpen(true);
+  };
+  const migrationReport = <GrokMigrationReport
+    cursorRoot={cursorRoot}
+    progress={grok.state === "ready" ? grok.progress : null}
+    onPreview={openPreview}
+  />;
+  const sources = [{ name: "Codex", root: codexRoot, data: codex }, { name: "Claude", root: claudeRoot, data: claude }, { name: "Qoder CLI", root: qoderRoot, data: qoder }, { name: "WorkBuddy", root: workbuddyRoot, data: workbuddy }, { name: providerLabel("grok"), root: grokRoot, data: grok, supplement: migrationReport }, { name: "Pi", root: piRoot, data: pi },{name:"DeepSeek Harness",root:dshRoot,data:dsh},{name:"Hermes Agent",root:hermesRoot,data:hermes},{name:"OpenCode",root:opencodeRoot,data:opencode},{name:"ZCode",root:zcodeRoot,data:zcode},{name:"Qwen Code",root:qwenRoot,data:qwen}, {name:"Cline CLI/Desktop",root:clineRoot,data:cline}, {name:"GitHub Copilot CLI",root:copilotRoot,data:copilot}, {name:"Antigravity",root:antigravityRoot,data:antigravity}];
   const filter = (name: string, value: string) => {
     setParams((old) => { const next = new URLSearchParams(old); if (value) next.set(name, value); else next.delete(name); return next; }, { replace: true });
     setPage(0);
@@ -142,7 +153,7 @@ function Workbench({ codexRoot, claudeRoot, qoderRoot, workbuddyRoot, grokRoot, 
         <section aria-label="统一会话列表" className="space-y-2">
           {filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map((session) => <article key={sessionIdentity(session)} className="min-w-0 rounded-lg border p-4">
             <div className="flex flex-wrap items-center gap-2"><Badge variant="outline">{sessionProviderLabel(session)}</Badge>{session.archived && <Badge variant="secondary">已归档</Badge>}<span className="ml-auto text-xs text-muted-foreground">{absoluteTime(session.updated_at)}</span></div>
-            <Button variant="link" className="mt-1 h-auto max-w-full whitespace-normal break-all px-0 text-left" onClick={(event) => { previewButton.current = event.currentTarget; setPreview(session); setPreviewOpen(true); }}>{session.title || session.first_user_message || "未命名会话"}</Button>
+            <Button variant="link" className="mt-1 h-auto max-w-full whitespace-normal break-all px-0 text-left" onClick={(event) => openPreview(session, event.currentTarget)}>{session.title || session.first_user_message || "未命名会话"}</Button>
             <p className="line-clamp-2 break-all text-sm text-muted-foreground">{session.first_user_message}</p>
             <p className="mt-2 break-all text-xs text-muted-foreground">项目：{session.cwd || "未记录项目路径"}</p>
             <p className="mt-1 break-all font-mono text-xs text-muted-foreground">ID：{session.id}</p>

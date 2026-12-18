@@ -325,7 +325,7 @@ export function SettingsSheet({ trigger }: Props) {
             <p className="text-xs text-muted-foreground">在“全部会话”读取 projects 下的本地会话正文，不包含 work-buddy.ai。</p>
           </DirField>
           <DirField label="Grok Build Agents 与 CLI 目录（只读）" value={grok} onChange={setGrok} placeholder="~/.grok" onPick={() => pick(setGrok, grok)} onRestoreDefault={() => { void api.defaultGrokDir().then(setGrok).catch((error) => toast.error(String(error))); }}>
-            <p className="text-xs text-muted-foreground">选择 Grok 主目录（默认 GROK_HOME 或 ~/.grok）。在「全部会话」读取 agent-host-daemon 下的新版 Agents 会话和 sessions 下的旧版 CLI 会话。不含网页和手机端记录。</p>
+            <p className="text-xs text-muted-foreground">选择 Grok 主目录（默认 GROK_HOME 或 ~/.grok）。在「全部会话」读取 agent-host-daemon 下的新版 Agents 会话和 sessions 下的旧版 CLI 会话。同时只读核对上方 Cursor 目录中的旧会话。不含网页和手机端记录。</p>
           </DirField>
           <DirField label="DeepSeek Harness 配置目录（只读）" value={dsh} onChange={setDsh} placeholder="~/.dsh" onPick={() => pick(setDsh, dsh)} onRestoreDefault={() => { void api.defaultDshDir().then(setDsh).catch((error) => toast.error(String(error))); }}><p className="text-xs text-muted-foreground">在“全部会话”读取本地记录。支持 v3/v4，旧版本会明确报告不支持。</p></DirField>
           <DirField label="Hermes Agent 配置目录（只读）" value={hermes} onChange={setHermes} placeholder="~/.hermes" onPick={() => pick(setHermes, hermes)} onRestoreDefault={() => { void api.defaultHermesDir().then(setHermes).catch((error) => toast.error(String(error))); }}><p className="text-xs text-muted-foreground">在“全部会话”读取本地记录。选择包含 state.db 的目录。</p></DirField>

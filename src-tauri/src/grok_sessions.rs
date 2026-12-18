@@ -12,6 +12,8 @@ use crate::error::{ensure_not_cancelled, AppError, AppResult};
 use crate::models::{PreviewEvent, SessionSummary};
 
 pub(crate) mod desktop;
+mod legacy;
+pub(crate) mod migration;
 mod native;
 
 pub(crate) fn is_cli(path: &Path) -> bool {

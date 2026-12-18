@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { useWorkbenchSource } from "@/hooks/useWorkbenchSource";
 import type { WorkbenchView } from "@/lib/workbenchCache";
 import { scanProgressText } from "@/lib/allSessions";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SettingsSheet } from "@/components/SettingsSheet";
 
-type Source = { name: string; root: string; data: ReturnType<typeof useWorkbenchSource> };
+type Source = { supplement?: ReactNode; name: string; root: string; data: ReturnType<typeof useWorkbenchSource> };
 export function WorkbenchSources({ sources, view, selectedName }: { sources: Source[]; view: WorkbenchView; selectedName?: string }) {
   const [unusedOpen, setUnusedOpen] = useState(view.sourcesExpanded ?? false);
   const [expanded, setExpanded] = useState<string[]>(view.sourceDetails ?? []);
@@ -42,7 +42,7 @@ export function WorkbenchSources({ sources, view, selectedName }: { sources: Sou
     </div>}
   </section>;
 }
-function SourceRow({ source: { name, root, data }, expanded, toggle, onRead }: { source: Source; expanded: boolean; toggle: () => void; onRead?: () => void }) {
+function SourceRow({ source: { name, root, data, supplement }, expanded, toggle, onRead }: { source: Source; expanded: boolean; toggle: () => void; onRead?: () => void }) {
   const attention = !!data.error || !!data.progress?.failed_files || data.state === "interrupted";
   const status = !root ? "未配置" : data.state === "interrupted" ? "状态待确认" : data.state === "cancelled" ? "已停止" : data.state === "loading" ? data.cancelling ? "正在停止" : "正在读取" : data.state === "error" ? "读取失败" : data.state === "ready" ? `${data.progress?.failed_files ? "部分完成 · " : ""}已读取 ${data.sessions.length} 条` : "已配置 · 尚未读取";
   return <section aria-label={`${name} 来源`} className={`min-w-0 p-3 ${root ? "" : "bg-muted/20"}`}>
@@ -58,6 +58,7 @@ function SourceRow({ source: { name, root, data }, expanded, toggle, onRead }: {
 
       </div>
     </div>
+    {supplement}
     {data.state === "loading" && data.progress && !expanded && !attention && <p role="status" className="mt-2 text-xs">{scanProgressText(data.progress)}</p>}
     <div id={`source-detail-${name.replace(/[^a-zA-Z0-9]/g, "-")}`} hidden={!expanded && !attention} className="mt-2 space-y-2 border-t pt-2">
             <p className="break-all text-xs text-muted-foreground">设置中的来源：{root || "请先配置数据目录"}</p>

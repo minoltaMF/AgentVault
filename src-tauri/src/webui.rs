@@ -247,6 +247,7 @@ fn dispatch_invoke(state: &WebuiState, command: &str, args: Value) -> AppResult<
             opt_string_arg(&args, "clineDir")?,
             opt_string_arg(&args, "copilotDir")?,
             opt_string_arg(&args, "antigravityDir")?,
+            opt_string_arg(&args, "cursorDir")?,
         )),
         "workbench_scan_status" => to_result_value(crate::workbench_scan::workbench_scan_status(
             arg(&args, "jobId")?,
