@@ -1,6 +1,6 @@
 # 统一只读会话工作台
 
-入口是侧栏「全局 → 全部会话」（`/all-sessions`）。支持设置中的 Codex、Claude、Qoder CLI、WorkBuddy、Grok Build CLI、Pi、DSH、Hermes Agent、ZCode、OpenCode、Qwen Code、Cline CLI/Desktop、GitHub Copilot CLI 与 Antigravity 十四个来源；打开页面不会自动扫描，点击来源卡片可单独读取，顶部刷新可同时读取已配置来源。
+入口是侧栏「全局 → 全部会话」（`/all-sessions`）。支持设置中的 Codex、Claude、Qoder CLI、WorkBuddy、Grok Build（Agents 与 CLI）、Pi、DSH、Hermes Agent、ZCode、OpenCode、Qwen Code、Cline CLI/Desktop、GitHub Copilot CLI 与 Antigravity 十四个来源；打开页面不会自动扫描，点击来源卡片可单独读取，顶部刷新可同时读取已配置来源。
 
 ## 当前行为
 
@@ -362,3 +362,9 @@ Claude 分页只为所需页构造预览事件和摘要，前缀继续解析以�
 正文页、时间线、连续查找和跨页上下文读取共享来源版本。检测到原应用改写后停止继续加载，已读取正文保留供查看，旧时间线、命中定位和选区清除。点击“安全刷新正文”会保留搜索词，从最早位置重新建立正文和时间线，刷新前未返回的页也不会加入新版。读到具体错误时仍分别显示文件失效、读取失败和来源变化。
 
 来源检查随读取触发。文件来源校验文件身份及完整内容，SQLite 来源在只读事务内检查所选会话的逻辑内容。DSH 更换文件代际后需从列表重新扫描。真实 WebUI 使用合成改写、缺失和迟到响应验证。实现及验证边界见 [alpha.53 发布说明](releases/0.1.0-alpha.53.md)。
+
+## Grok Build 新版 Agents 窗口（alpha.57）
+
+在原 Cursor 会话页点击「在『全部会话』查看新版 Grok Build Agents」，或在「全部会话」选择 Grok Build (Agents / CLI)，点击读取。设置中选择 Grok 主目录，通常是 `~/.grok`。无需把目录指向某个数据库。旧版 CLI 的 updates.jsonl 持久索引保持不变，新版 Agents 逐次查询，重启后请重新读取来源。
+
+主来源为 agent-host-daemon/sessions 下的原生会话，项目转录作为备用。原生读取失败时，文件报告会保留失败原因。有合规转录时仍可从「仅转录」查看可读部分。正文搜索仅匹配用户和助手的对话文本。未发现会话不代表云端或其他电脑没有记录。详见[版本限制和格式依据](releases/0.1.0-alpha.57.md)。

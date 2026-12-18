@@ -260,6 +260,9 @@ fn file_read<T>(
 
 fn database_events(provider: &str, path: &str) -> Option<AppResult<Vec<PreviewEvent>>> {
     Some(match provider {
+        "grok" if crate::grok_sessions::desktop::is_db(Path::new(path)) => {
+            crate::grok_sessions::events(path, None)
+        }
         "hermes" => crate::hermes_sessions::events(path, None),
         "zcode" => crate::zcode_sessions::events(path, None),
         "opencode" => crate::opencode_sessions::load_preview_events_guarded(path),

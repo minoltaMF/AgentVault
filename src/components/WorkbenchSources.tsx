@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { SettingsSheet } from "@/components/SettingsSheet";
 
 type Source = { name: string; root: string; data: ReturnType<typeof useWorkbenchSource> };
-export function WorkbenchSources({ sources, view }: { sources: Source[]; view: WorkbenchView }) {
+export function WorkbenchSources({ sources, view, selectedName }: { sources: Source[]; view: WorkbenchView; selectedName?: string }) {
   const [unusedOpen, setUnusedOpen] = useState(view.sourcesExpanded ?? false);
   const [expanded, setExpanded] = useState<string[]>(view.sourceDetails ?? []);
   const pendingFocus = useRef<string | null>(null);
@@ -18,7 +18,9 @@ export function WorkbenchSources({ sources, view }: { sources: Source[]; view: W
     }
   });
   const used = sources.filter(s => s.data.used || s.data.state !== "idle");
-  const unused = sources.filter(s => !s.data.used && s.data.state === "idle").sort((a,b) => Number(!!b.root) - Number(!!a.root));
+  // Keep the source selected by a deep link visible without starting a scan.
+  const visible = sources.filter(s => s.name === selectedName || used.includes(s));
+  const unused = sources.filter(s => !visible.includes(s)).sort((a,b) => Number(!!b.root) - Number(!!a.root));
   const configured = sources.filter(s => !!s.root).length;
   const toggle = (name: string) => {
     const next = expanded.includes(name) ? expanded.filter(n => n !== name) : [...expanded, name];
@@ -30,8 +32,8 @@ export function WorkbenchSources({ sources, view }: { sources: Source[]; view: W
       <p className="mt-1 text-xs text-muted-foreground">已配置表示已设置目录；读取后确认是否有会话。</p></div>
       <SettingsSheet trigger={<Button size="sm" variant="outline">配置来源</Button>} />
     </div>
-    {used.length > 0 && <div className="divide-y border-t">{used.map(source => <SourceRow key={source.name} source={source} expanded={expanded.includes(source.name)} toggle={() => toggle(source.name)} />)}</div>}
-    {!used.length && <p className="px-3 pb-3 text-sm text-muted-foreground">展开下方来源选择读取，或使用顶部刷新读取全部已配置来源。</p>}
+    {visible.length > 0 && <div className="divide-y border-t">{visible.map(source => <SourceRow key={source.name} source={source} expanded={expanded.includes(source.name)} toggle={() => toggle(source.name)} />)}</div>}
+    {!visible.length && <p className="px-3 pb-3 text-sm text-muted-foreground">展开下方来源选择读取，或使用顶部刷新读取全部已配置来源。</p>}
     {unused.length > 0 && <div className="border-t">
       <button type="button" aria-expanded={unusedOpen} aria-controls="unused-workbench-sources" className="flex w-full items-center justify-between gap-2 rounded-b-lg p-3 text-left text-sm hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { view.sourcesExpanded = !unusedOpen; setUnusedOpen(!unusedOpen); }}>
         <span>未使用来源（{unused.length}）<span className="ml-2 text-xs text-muted-foreground">{unused.filter(s => !!s.root).length} 个已配置</span></span><span>{unusedOpen ? "收起" : "展开"}</span>

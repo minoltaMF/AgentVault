@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { scanProgressText, workbenchSessions, requestGeneration } from "./allSessions.ts";
+import { providerLabel, sessionProviderLabel } from "./providerTheme.ts";
 import { sessionIdentity } from "./sessionIdentity.ts";
 import type { SessionSummary, WorkbenchScanStatus } from "./api.ts";
 
@@ -39,4 +40,13 @@ test("scan progress uses observed counts without assuming a final total", () => 
   const status = { phase: "discovering", discovered_files: 2, processed_files: 0, failed_files: 3 } as WorkbenchScanStatus;
   assert.equal(scanProgressText(status), "发现文件：已发现 2 个文件，已处理 0 个，失败 3 项");
   assert.equal(scanProgressText({ ...status, phase: "reading", processed_files: 1 }), "读取文件：已发现 2 个文件，已处理 1 个，失败 3 项");
+});
+
+test("Grok Build distinguishes the Cursor library, agent store, transcript fallback and CLI", () => {
+  assert.notEqual(providerLabel("cursor"), providerLabel("grok"));
+  assert.equal(sessionProviderLabel({ provider: "grok", source: "agent-host" }), "Grok Build Agents");
+  assert.equal(sessionProviderLabel({ provider: "grok", source: "agent-transcript" }), "Grok Build Agents（仅转录）");
+  assert.equal(sessionProviderLabel({ provider: "grok", source: "cli" }), "Grok Build CLI");
+  assert.equal(sessionProviderLabel({ provider: "grok", source: null }), providerLabel("grok"));
+  assert.equal(sessionProviderLabel({ provider: "cursor", source: "cli" }), providerLabel("cursor"));
 });

@@ -1,4 +1,4 @@
-import type { SessionProvider } from "@/lib/api";
+import type { SessionProvider, SessionSummary } from "@/lib/api";
 
 /**
  * provider 视觉标识的唯一来源。
@@ -16,7 +16,7 @@ const LABELS: Record<SessionProvider, string> = {
   cursor: "Grok Build (Cursor)",
   qoder: "Qoder CLI",
   workbuddy: "WorkBuddy",
-  grok: "Grok Build CLI",
+  grok: "Grok Build (Agents / CLI)",
   pi: "Pi",
   dsh: "DeepSeek Harness",
   hermes: "Hermes Agent",
@@ -31,6 +31,16 @@ const LABELS: Record<SessionProvider, string> = {
 export function providerLabel(provider: string | null | undefined): string {
   if (!provider) return "未知";
   return LABELS[provider as SessionProvider] ?? provider;
+}
+
+/** 工作台的 Grok 来源同时包含新版 Agents 窗口和旧版 CLI。 */
+export function sessionProviderLabel(session: Pick<SessionSummary, "provider" | "source">): string {
+  if (session.provider === "grok") {
+    if (session.source === "agent-host") return "Grok Build Agents";
+    if (session.source === "agent-transcript") return "Grok Build Agents（仅转录）";
+    if (session.source === "cli") return "Grok Build CLI";
+  }
+  return providerLabel(session.provider);
 }
 
 /** 小圆点：分组标题、目录卡、下拉当前项。 */

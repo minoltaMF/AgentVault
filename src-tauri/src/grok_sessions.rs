@@ -11,6 +11,13 @@ use serde_json::{json, Value};
 use crate::error::{ensure_not_cancelled, AppError, AppResult};
 use crate::models::{PreviewEvent, SessionSummary};
 
+pub(crate) mod desktop;
+mod native;
+
+pub(crate) fn is_cli(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| n == "updates.jsonl")
+}
+
 static ROOTS: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
 
 pub(crate) fn is_main_transcript(root: &Path, path: &Path) -> bool {
@@ -70,6 +77,9 @@ fn hidden(meta: &Value) -> bool {
 }
 
 pub(crate) fn validate_preview(path: &str) -> AppResult<()> {
+    if !is_cli(Path::new(path)) {
+        return desktop::root(Path::new(path)).map(|_| ());
+    }
     let roots = ROOTS
         .get_or_init(Default::default)
         .lock()
@@ -117,6 +127,9 @@ pub(crate) fn parse_session(
     cancel: Option<&AtomicBool>,
 ) -> AppResult<Option<SessionSummary>> {
     ensure_not_cancelled(cancel)?;
+    if !is_cli(path) {
+        return desktop::parse(root, path, cancel, false);
+    }
     let meta = metadata(root, path)?;
     if hidden(&meta) {
         return Ok(None);
@@ -409,6 +422,9 @@ fn normalize_rows(rows: Vec<Row>, cancel: Option<&AtomicBool>) -> AppResult<Vec<
 
 pub(crate) fn events(path: &str, cancel: Option<&AtomicBool>) -> AppResult<Vec<PreviewEvent>> {
     ensure_not_cancelled(cancel)?;
+    if !is_cli(Path::new(path)) {
+        return desktop::events(Path::new(path), cancel);
+    }
     validate_preview(path)?;
     read_events(Path::new(path), cancel)
 }
@@ -430,6 +446,15 @@ pub(crate) fn preview_range(
 }
 
 pub(crate) fn preview_meta(path: &str) -> AppResult<crate::models::SessionMetaBrief> {
+    if !is_cli(Path::new(path)) {
+        let path = Path::new(path);
+        let root = desktop::root(path)?;
+        let session = desktop::parse(&root, path, None, true)?
+            .ok_or_else(|| AppError::Path("Grok Agents 会话不可见".into()))?;
+        let mut meta = crate::readonly_source::meta(session);
+        meta.originator = Some("Grok Build Agents".into());
+        return Ok(meta);
+    }
     validate_preview(path)?;
     let meta: Value = serde_json::from_reader(std::fs::File::open(
         Path::new(path).with_file_name("summary.json"),

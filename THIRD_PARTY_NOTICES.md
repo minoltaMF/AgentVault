@@ -87,3 +87,31 @@ AgentVault 当前直接包含下列上游项目的源代码。本文件只记录
 - 改编范围：`src-tauri/src/session_usage/codex.rs`、`claude.rs` 参考并移植 `internal/sessions/codex_usage.go`、`claude_usage.go`、`claude.go` 的响应身份、累计差值、修订去重及缓存 TTL 规则；将部分算法改写为 Rust 按次流式读取，不引入 Go、网关或上游缓存数据库。
 - 回归场景改编自 `codex_usage_test.go`、`claude_usage_test.go`、`claude_cache_ttl_test.go`；`tests/fixtures/usage/codex-compaction-counter-domains.jsonl` 复制自该提交同名 testdata 合成夹具。其他测试仅使用合成数据。
 - 不声称完整移植上游全部分页恢复、跨计数域推断或价格服务；歧义和缺失记录明确标注。配置写入、认证和模型调用未移植。
+
+## chat-history — Grok Build agent-host
+
+- Repository: https://github.com/ay-bh/chat-history
+- Revision: 5120a126b4b6e59f5a67c831346c1747b87e3378
+- Adapted from src/agent_host.rs and tests/grok_desktop.rs for AgentVault's read-only SQLite queries, message projection, visibility checks and synthetic regression fixtures. The implementation uses AgentVault's own path checks, cancellation, UI and search. No external runtime is bundled.
+
+MIT License
+
+Copyright (c) 2026 Ayush Bhardwaj
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

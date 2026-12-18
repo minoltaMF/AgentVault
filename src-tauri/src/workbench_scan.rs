@@ -391,6 +391,84 @@ fn checked_process(
     }
     process(job, path, parse)
 }
+fn scan_grok(job: &Job, root: &Path) -> AppResult<()> {
+    use crate::grok_sessions::{self, desktop};
+    let mut listed = HashSet::new();
+    for (folder, depth, extensions) in [
+        ("sessions", 2, &["jsonl"][..]),
+        ("agent-host-daemon/sessions", 1, &["sqlite", "json"][..]),
+        ("agent-host-daemon/projects", 3, &["jsonl"][..]),
+    ] {
+        let directory = root.join(folder);
+        // Check each optional component before looking inside it, including
+        // the daemon itself. A broken source must not hide healthy siblings.
+        let mut parent = root.to_owned();
+        let mut skip = false;
+        for name in folder.split('/') {
+            parent.push(name);
+            match fs::symlink_metadata(&parent) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    skip = true;
+                    break;
+                }
+                Err(e) => {
+                    job.failure(&parent, e);
+                    skip = true;
+                    break;
+                }
+                Ok(m) if !m.is_dir() || crate::path_safety::metadata_is_link_or_reparse(&m) => {
+                    job.failure(&parent, "Grok 来源不是普通目录");
+                    skip = true;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        if skip {
+            continue;
+        }
+        discover_files(job, &directory, depth, extensions, |path| {
+            if folder == "sessions" {
+                if grok_sessions::is_main_transcript(root, path) {
+                    checked_process(job, root, path, || {
+                        grok_sessions::parse_session(root, path, Some(&job.cancel))
+                    })?;
+                }
+                return Ok(());
+            }
+            if path.file_name().is_some_and(|n| n == "meta.json") {
+                let db = path.with_file_name("session.sqlite");
+                if desktop::id(root, &db).is_some() && !db.try_exists()? {
+                    job.failure(&db, "Grok Agents 缺少 session.sqlite");
+                }
+                return Ok(());
+            }
+            let Some(id) = desktop::id(root, path) else {
+                return Ok(());
+            };
+            let key = id.to_ascii_lowercase();
+            if listed.contains(&key) {
+                return Ok(());
+            }
+            job.check()?;
+            job.current("reading", path);
+            job.update(|s| s.discovered_files += 1);
+            match grok_sessions::parse_session(root, path, Some(&job.cancel)) {
+                Ok(Some(row)) => {
+                    listed.insert(key);
+                    job.update(|s| s.results.push(row));
+                }
+                Ok(None) => {}
+                Err(AppError::Cancelled) => return Err(AppError::Cancelled),
+                Err(e) => job.failure(path, e),
+            }
+            job.update(|s| s.processed_files += 1);
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
 fn scan(job: &Job, provider: &str, root: &Path) -> AppResult<()> {
     job.check()?;
     let meta = fs::symlink_metadata(root)?;
@@ -474,7 +552,9 @@ fn scan(job: &Job, provider: &str, root: &Path) -> AppResult<()> {
             job.update(|s| s.processed_files += 1);
             Ok(())
         })?;
-    } else if matches!(provider, "workbuddy" | "grok" | "pi") {
+    } else if provider == "grok" {
+        scan_grok(job, root)?;
+    } else if matches!(provider, "workbuddy" | "pi") {
         let folder = if provider == "workbuddy" {
             "projects"
         } else {
@@ -490,13 +570,11 @@ fn scan(job: &Job, provider: &str, root: &Path) -> AppResult<()> {
         )?;
         let depth = match provider {
             "workbuddy" => 1,
-            "grok" => 2,
             _ => usize::MAX,
         };
         discover_depth(job, &directory, depth, |path| {
             let valid = match provider {
                 "workbuddy" => crate::workbuddy_sessions::is_main_transcript(root, path),
-                "grok" => crate::grok_sessions::is_main_transcript(root, path),
                 "pi" => crate::pi_sessions::is_main_transcript(root, path),
                 _ => false,
             };
@@ -507,7 +585,6 @@ fn scan(job: &Job, provider: &str, root: &Path) -> AppResult<()> {
                 "workbuddy" => {
                     crate::workbuddy_sessions::parse_session(root, path, Some(&job.cancel))
                 }
-                "grok" => crate::grok_sessions::parse_session(root, path, Some(&job.cancel)),
                 "pi" => crate::pi_sessions::parse_session(root, path, Some(&job.cancel)),
                 _ => unreachable!(),
             })
@@ -629,6 +706,61 @@ fn scan(job: &Job, provider: &str, root: &Path) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn grok_agents_without_legacy_directory_prefer_native_and_isolate_failures() -> AppResult<()> {
+        let temp = crate::readonly_source::test_support::tempdir()?;
+        let root = temp.path();
+        let daemon = root.join("agent-host-daemon");
+        for id in ["native", "mirror", "broken", "child", "imported"] {
+            let dir = daemon.join("projects/p/agent-transcripts").join(id);
+            fs::create_dir_all(&dir)?;
+            fs::write(
+                dir.join(format!("{id}.jsonl")),
+                r#"{"role":"user","message":{"content":[{"type":"text","text":"mirror question"}]}}"#,
+            )?;
+        }
+        let registry = rusqlite::Connection::open(daemon.join("data.sqlite"))?;
+        registry.execute_batch(r#"CREATE TABLE ItemTable(key TEXT PRIMARY KEY,value BLOB); INSERT INTO ItemTable VALUES('agentHostDaemon:subagentChild:1','"CHILD"');"#)?;
+        for id in ["native", "broken", "imported"] {
+            let dir = daemon.join("sessions").join(id);
+            fs::create_dir_all(&dir)?;
+            let origin = if id == "imported" {
+                "migrated-from-renderer-cas"
+            } else {
+                "host-native"
+            };
+            fs::write(dir.join("meta.json"),serde_json::json!({"origin":origin,"schemaVersion":1,"sessionId":id,"workspacePaths":["/demo"]}).to_string())?;
+            let db = rusqlite::Connection::open(dir.join("session.sqlite"))?;
+            db.execute_batch("CREATE TABLE cursorDiskKV(key TEXT PRIMARY KEY,value BLOB); INSERT INTO cursorDiskKV VALUES('agentHost:prompt:000000000001',zeroblob(32));")?;
+            if id == "native" {
+                db.execute(
+                    "INSERT INTO cursorDiskKV VALUES('agentKv:blob:'||lower(hex(zeroblob(32))),?1)",
+                    [r#"{"role":"user","content":"native question"}"#],
+                )?;
+            }
+        }
+        let job = Job::new(0);
+        scan(&job, "grok", root)?;
+        let status = job.status.lock().unwrap();
+        assert_eq!(status.failed_files, 1);
+        assert_eq!(status.results.len(), 3);
+        let native = status.results.iter().find(|s| s.id == "native").unwrap();
+        assert_eq!(native.first_user_message, "native question");
+        assert_eq!(native.cwd, "/demo");
+        assert_eq!(native.source.as_deref(), Some("agent-host"));
+        for id in ["mirror", "broken"] {
+            let row = status.results.iter().find(|s| s.id == id).unwrap();
+            assert_eq!(row.source.as_deref(), Some("agent-transcript"));
+            assert_eq!(row.first_user_message, "mirror question");
+        }
+        registry.execute(
+            "INSERT INTO ItemTable VALUES('agentHostDaemon:subagentChild:2',?1)",
+            [r#""native""#],
+        )?;
+        assert!(crate::grok_sessions::events(&native.rollout_path, None).is_err());
+        Ok(())
+    }
+
     #[test]
     fn new_sources_scan_isolates_bad_files_and_ignores_noncanonical_locations() {
         for provider in ["workbuddy", "grok", "pi"] {

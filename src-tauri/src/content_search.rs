@@ -289,12 +289,19 @@ fn run_job(job: SearchJob, request: SearchRequest) {
     }
 }
 
+// The CLI index fingerprints updates.jsonl and summary.json. Native SQLite
+// WAL and transcript mirrors must be checked against current daemon state.
+fn uses_index(provider: &str, path: &str) -> bool {
+    crate::workbench_index::supports(provider)
+        && (provider != "grok" || crate::grok_sessions::is_cli(std::path::Path::new(path)))
+}
+
 fn execute_search(job: &SearchJob, request: &SearchRequest) -> AppResult<()> {
     let metadata_timer = crate::search_diagnostics::stage("metadata_load");
     let use_index = request.scopes.as_ref().is_some_and(|scopes| {
         scopes
             .iter()
-            .any(|s| crate::workbench_index::supports(&s.provider) && !s.rollout_paths.is_empty())
+            .any(|s| s.rollout_paths.iter().any(|p| uses_index(&s.provider, p)))
     });
     let mut index = if use_index {
         Some(crate::workbench_index::open()?)
@@ -366,7 +373,7 @@ fn execute_search(job: &SearchJob, request: &SearchRequest) -> AppResult<()> {
                 // The selected paths are the scope. An unrelated unreadable file must
                 // not prevent healthy selected transcripts from being searched.
                 for path in &paths {
-                    if crate::workbench_index::supports(&scope.provider) {
+                    if uses_index(&scope.provider, path) {
                         if let Some(session) = cached_by_path.get(&(scope.provider.as_str(), *path))
                         {
                             found.push((*session).clone());
@@ -384,6 +391,14 @@ fn execute_search(job: &SearchJob, request: &SearchRequest) -> AppResult<()> {
                             std::path::Path::new(path),
                             Some(&job.cancel),
                         ),
+                        "grok" if !crate::grok_sessions::is_cli(std::path::Path::new(path)) => {
+                            crate::grok_sessions::desktop::parse(
+                                root,
+                                std::path::Path::new(path),
+                                Some(&job.cancel),
+                                true,
+                            )
+                        }
                         "grok" => crate::grok_sessions::parse_session(
                             root,
                             std::path::Path::new(path),
@@ -581,7 +596,7 @@ fn execute_search(job: &SearchJob, request: &SearchRequest) -> AppResult<()> {
         let scan = (|| {
             // Indexed files are checked by refresh_and_search before opening,
             // including refresh-only calls after the result limit is reached.
-            if request.scopes.is_some() && !crate::workbench_index::supports(&session.provider) {
+            if request.scopes.is_some() && !uses_index(&session.provider, &session.rollout_path) {
                 let _path_timer = crate::search_diagnostics::stage("outer_path_validation");
                 let root = if session.provider == "codex" {
                     request.dirs.codex_dir.as_str()
@@ -623,7 +638,7 @@ fn execute_search(job: &SearchJob, request: &SearchRequest) -> AppResult<()> {
                     )?;
                 }
             }
-            if crate::workbench_index::supports(&session.provider) && request.scopes.is_some() {
+            if uses_index(&session.provider, &session.rollout_path) && request.scopes.is_some() {
                 let truncated = job
                     .status
                     .lock()
@@ -1060,6 +1075,69 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn grok_host_live_search_tracks_wal_and_preview_offsets() -> AppResult<()> {
+        let temp = crate::readonly_source::test_support::tempdir()?;
+        let root = temp.path();
+        let dir = root.join("agent-host-daemon/sessions/chat");
+        fs::create_dir_all(&dir)?;
+        fs::write(
+            dir.join("meta.json"),
+            r#"{"schemaVersion":1,"sessionId":"chat","origin":"host-native","title":"Current"}"#,
+        )?;
+        let path = dir.join("session.sqlite").to_string_lossy().into_owned();
+        let db = rusqlite::Connection::open(&path)?;
+        db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; CREATE TABLE cursorDiskKV(key TEXT PRIMARY KEY,value BLOB);")?;
+        let add = |n: u8, value: &str| -> AppResult<()> {
+            db.execute(
+                "INSERT INTO cursorDiskKV VALUES(?1,?2)",
+                rusqlite::params![format!("agentHost:prompt:{n:012}"), vec![n; 32]],
+            )?;
+            db.execute(
+                "INSERT INTO cursorDiskKV VALUES(?1,?2)",
+                rusqlite::params![format!("agentKv:blob:{}", hex::encode([n; 32])), value],
+            )?;
+            Ok(())
+        };
+        add(1, r#"{"role":"user","content":"original"}"#)?;
+        let request = SearchRequest {
+            provider: "workbench".into(),
+            dirs: ProviderDirs {
+                grok_dir: Some(root.to_string_lossy().into_owned()),
+                ..Default::default()
+            },
+            query: "needle".into(),
+            rollout_paths: vec![],
+            scopes: Some(vec![ContentSearchScope {
+                provider: "grok".into(),
+                rollout_paths: vec![path.clone()],
+            }]),
+        };
+        let first = test_job();
+        execute_search(&first, &request)?;
+        assert!(first.status.lock().unwrap().results.is_empty());
+        let page = |offset, expected| {
+            crate::preview_revision::range(Some("grok".into()), path.clone(), offset, 1, expected)
+        };
+        let old = page(0, None)?;
+        add(2, r#"{"role":"assistant","content":"new needle"}"#)?;
+        assert!(page(1, Some(old.revision)).is_err());
+        let next = test_job();
+        execute_search(&next, &request)?;
+        let status = next.status.lock().unwrap();
+        assert_eq!(status.failed_files, 0);
+        assert_eq!(status.results.len(), 1);
+        let hit = &status.results[0].matches[0];
+        assert_eq!(hit.event_offset, 1);
+        let current = page(hit.event_offset, None)?;
+        assert_eq!(current.data[0].index, hit.event_index);
+        assert_eq!(
+            crate::rollout::preview_event_text(&current.data[0]),
+            "new needle"
+        );
+        Ok(())
+    }
 
     #[test]
     fn literal_search_preserves_utf8_offsets_and_ascii_case_rules() {

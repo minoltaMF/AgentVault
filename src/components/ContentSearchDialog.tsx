@@ -11,7 +11,7 @@ import {
 import { formatTimeString, highlight, humanBytes } from "@/lib/format";
 import { sessionIdentity } from "@/lib/sessionIdentity";
 import { sessionDisplayTitle } from "@/lib/sessionText";
-import { providerLabel } from "@/lib/providerTheme";
+import { sessionProviderLabel } from "@/lib/providerTheme";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -394,7 +394,7 @@ export function ContentSearchDialog({
             )}
           </div>
 
-          {workbenchScopes && <p className="mt-2 text-xs text-muted-foreground">Codex、Claude、Qoder、WorkBuddy、Grok、Pi、Qwen、Copilot CLI 首次搜索建立本机索引，后续检查变化并复用；其他来源逐次读取。</p>}
+          {workbenchScopes && <p className="mt-2 text-xs text-muted-foreground">Codex、Claude、Qoder、WorkBuddy、旧版 Grok CLI、Pi、Qwen、Copilot CLI 会在本机建立索引。新版 Grok Build Agents 等来源逐次读取。</p>}
           {status && (
             <div className="mt-3 space-y-1.5">
               <div className="flex min-w-0 items-center justify-between gap-4 text-[11px] text-muted-foreground">
@@ -451,7 +451,7 @@ export function ContentSearchDialog({
               {status.results.map((result) => (
                 <section key={sessionIdentity(result.session)} className="px-4 py-4 sm:px-6">
                   <div className="mb-2.5 flex min-w-0 items-center gap-2">
-                    {workbenchScopes && <Badge variant="outline">{providerLabel(result.session.provider)}</Badge>}
+                    {workbenchScopes && <Badge variant="outline">{sessionProviderLabel(result.session)}</Badge>}
                     <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">
                       {sessionDisplayTitle(result.session.title, result.session.first_user_message)}
                     </h3>

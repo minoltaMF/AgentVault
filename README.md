@@ -8,7 +8,7 @@
 
 AgentVault 用来管理 Codex、Claude Code、OpenCode 和 Cursor 保存在本机的会话。你可以在一个界面里查找对话、预览内容、备份恢复、移动会话目录，也可以修复部分索引和可见性问题。
 
-Codex、Claude、Qoder CLI、腾讯 WorkBuddy、官方 Grok Build CLI、Pi、DSH、Hermes Agent、ZCode、OpenCode、Qwen Code、Cline CLI/Desktop、GitHub Copilot CLI 与 Antigravity 十四个来源可从「全局 → 全部会话」统一查找和只读预览，支持来源、项目路径与归档筛选；某个来源读取失败时保留其他结果。Qoder CLI、WorkBuddy、Grok Build CLI、Pi、DSH、Hermes Agent、ZCode 及本批四个新来源当前仅支持只读接入，不提供编辑、删除、恢复或原生续聊。预览支持最早／最新切换和分段读取，长会话使用虚拟列表。OpenCode 在工作台中仅提供只读操作，原有独立页面的功能保持不变。DSH 当前支持 v3/v4 的 canonical JSONL/Zstd，旧版及未知必要事件明确报告不支持；Hermes 和 ZCode 只读访问本机 SQLite。Qwen 按当前父链投影，Cline 仅支持 CLI/Desktop v1 成对文件；Copilot 不包含 VS Code Chat；Antigravity 的 Markdown 产物明确标为非完整对话。QoderWork 已完成[格式核实](docs/qoderwork-format-verification-2026-09.md)，尚未接入。当前范围和使用方式见 [统一会话工作台](docs/unified-session-workbench.md)。
+Codex、Claude、Qoder CLI、腾讯 WorkBuddy、Grok Build（Agents 与 CLI）、Pi、DSH、Hermes Agent、ZCode、OpenCode、Qwen Code、Cline CLI/Desktop、GitHub Copilot CLI 与 Antigravity 十四个来源可从「全局 → 全部会话」统一查找和只读预览，支持来源、项目路径与归档筛选；某个来源读取失败时保留其他结果。Qoder CLI、WorkBuddy、Grok Build（Agents 与 CLI）、Pi、DSH、Hermes Agent、ZCode 及本批四个新来源当前仅支持只读接入，不提供编辑、删除、恢复或原生续聊。预览支持最早／最新切换和分段读取，长会话使用虚拟列表。OpenCode 在工作台中仅提供只读操作，原有独立页面的功能保持不变。DSH 当前支持 v3/v4 的 canonical JSONL/Zstd，旧版及未知必要事件明确报告不支持；Hermes 和 ZCode 只读访问本机 SQLite。Qwen 按当前父链投影，Cline 仅支持 CLI/Desktop v1 成对文件；Copilot 不包含 VS Code Chat；Antigravity 的 Markdown 产物明确标为非完整对话。QoderWork 已完成[格式核实](docs/qoderwork-format-verification-2026-09.md)，尚未接入。当前范围和使用方式见 [统一会话工作台](docs/unified-session-workbench.md)。
 
 来源管理默认收起未使用来源，已读取过的来源使用紧凑行展示，目录和扫描记录可按需展开。设置里的默认目录不表示对应工具已经安装；使用「配置来源」确认路径，再选择读取。顶部刷新覆盖十四个来源。
 
@@ -18,7 +18,7 @@ Codex、Claude、Qoder CLI、腾讯 WorkBuddy、官方 Grok Build CLI、Pi、DSH
 
 统一工作台的 Codex / Claude 用量分析支持 UTC 日期筛选、近 7 / 30 天、按日 Token / 已知费用趋势和高消耗日期排序；点击日期联动会话、模型与项目汇总。新增最近 7/30 天与上一周期的 Token、已知费用差额对比，可直接查看两期明细；缺少记录、日期或读取不完整时暂停涨跌比较。缺失日期的用量只计入全部日期，旧用量缓存可通过「安全重建缓存」备份后重建。
 
-当前版本为 `0.1.0-alpha.56` internal alpha draft candidate；范围、平台状态和未覆盖能力见 [发布说明](docs/releases/0.1.0-alpha.56.md)。
+当前版本为 `0.1.0-alpha.57` internal alpha draft candidate；范围、平台状态和未覆盖能力见 [发布说明](docs/releases/0.1.0-alpha.57.md)。
 
 [查看功能](#功能模块) · [进阶功能](#进阶功能) · [常见问题](#常见问题) · [开发与打包](#开发与打包)
 
@@ -59,7 +59,7 @@ Cursor 的会话存在一个共享数据库里，改动方式和其他三个工�
 
 ## 安装
 
-AgentVault 目前没有公开稳定包。`0.1.0-alpha.56` 由版本标签触发 CI 生成内部 draft 制品；应从 AgentVault 仓库取得与目标 tag 对应且通过 CI 的制品，不能把 [cc-sessions Releases](https://github.com/ccpopy/cc-sessions/releases/latest) 中的上游程序当作 AgentVault。下列制品名称因兼容性而保留，本轮不迁移包名、binary 名或安装标识。
+AgentVault 目前没有公开稳定包。`0.1.0-alpha.57` 由版本标签触发 CI 生成内部 draft 制品；应从 AgentVault 仓库取得与目标 tag 对应且通过 CI 的制品，不能把 [cc-sessions Releases](https://github.com/ccpopy/cc-sessions/releases/latest) 中的上游程序当作 AgentVault。下列制品名称因兼容性而保留，本轮不迁移包名、binary 名或安装标识。
 
 | 系统与用途 | 推荐下载 | 说明 |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ AgentVault 目前没有公开稳定包。`0.1.0-alpha.56` 由版本标签触发 
 
 Release 最下方的 `Source code (zip)` 和 `Source code (tar.gz)` 是 GitHub 自动生成的源码压缩包，不是桌面版安装包。
 
-本批开发范围、验证及限制见 [alpha.56 发布说明](docs/releases/0.1.0-alpha.56.md)。
+本批开发范围、验证及限制见 [alpha.57 发布说明](docs/releases/0.1.0-alpha.57.md)。
 
 第一次打开后，到设置页确认所需来源的数据路径；DSH 配置 home 目录，Hermes 配置包含 state.db 的目录，ZCode 配置包含 cli/db/db.sqlite 的 home 目录。应用会尝试使用默认位置，没有安装的工具可以留空。
 
@@ -151,7 +151,7 @@ Codex 与 Claude Code 之间可以互相转换。Cursor 只能转出，可以转
 
 ### Cursor 会话
 
-Cursor 已更名为 [Grok Build](https://grok.com/news/cursor-is-now-grok-build)。从侧栏的 Grok Build (Cursor) 访问本地 Composer 数据库和旧版 cursor-agent 会话。默认保留 `Cursor/User/globalStorage/state.vscdb` 与 `~/.cursor/chats` 路径。新版 Agents 窗口的独立记录尚未验证。使用 `~/.grok/sessions` 的 Grok Build CLI 有独立的设置项，可在「全部会话」查看。
+Cursor 已更名为 [Grok Build](https://grok.com/news/cursor-is-now-grok-build)。从侧栏的 Grok Build (Cursor) 访问本地 Composer 数据库和旧版 cursor-agent 会话。默认保留 `Cursor/User/globalStorage/state.vscdb` 与 `~/.cursor/chats` 路径。新版 Agents 窗口请到「全部会话」读取 Grok Build (Agents / CLI)，配置目录为 `GROK_HOME` 或 `~/.grok`。可读取本地 host-native 会话和旧版 CLI。仅有 JSONL 镜像时标为「仅转录」，内容可能不完整。迁移副本不重复列出，迁移后新增的对话尚无法保证完整。详见[格式与范围](docs/releases/0.1.0-alpha.57.md)。
 
 Cursor 的会话不是一个会话一个文件，而是全部存在 `state.vscdb` 这一个数据库里，所以有几点和其他工具不同。
 

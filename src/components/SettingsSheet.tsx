@@ -303,7 +303,7 @@ export function SettingsSheet({ trigger }: Props) {
             onPick={() => pick(setCursor, cursor)}
             onRestoreDefault={restoreCursorDefault}
           >
-            <p className="text-xs text-muted-foreground">选择包含 globalStorage/state.vscdb 的 User 目录。如需读取 Grok Build CLI 会话，请在下方单独设置 CLI 目录。</p>
+            <p className="text-xs text-muted-foreground">选择包含 globalStorage/state.vscdb 的 User 目录，读取原 Cursor 会话。新版 Agents 窗口请使用下方的 Grok Build 目录。</p>
             <ValidationBadge v={cursorValidation} provider="cursor" />
           </DirField>
           <Separator />
@@ -324,8 +324,8 @@ export function SettingsSheet({ trigger }: Props) {
           <DirField label="腾讯 WorkBuddy 配置目录（只读）" value={workbuddy} onChange={setWorkbuddy} placeholder="~/.workbuddy" onPick={() => pick(setWorkbuddy, workbuddy)} onRestoreDefault={() => { void api.defaultWorkbuddyDir().then(setWorkbuddy).catch((error) => toast.error(String(error))); }}>
             <p className="text-xs text-muted-foreground">在“全部会话”读取 projects 下的本地会话正文，不包含 work-buddy.ai。</p>
           </DirField>
-          <DirField label="官方 Grok Build CLI 配置目录（只读）" value={grok} onChange={setGrok} placeholder="~/.grok" onPick={() => pick(setGrok, grok)} onRestoreDefault={() => { void api.defaultGrokDir().then(setGrok).catch((error) => toast.error(String(error))); }}>
-            <p className="text-xs text-muted-foreground">在“全部会话”读取 sessions 下的本地会话。默认使用 GROK_HOME 或 ~/.grok；不包含 Grok 网页或手机应用。</p>
+          <DirField label="Grok Build Agents 与 CLI 目录（只读）" value={grok} onChange={setGrok} placeholder="~/.grok" onPick={() => pick(setGrok, grok)} onRestoreDefault={() => { void api.defaultGrokDir().then(setGrok).catch((error) => toast.error(String(error))); }}>
+            <p className="text-xs text-muted-foreground">选择 Grok 主目录（默认 GROK_HOME 或 ~/.grok）。在「全部会话」读取 agent-host-daemon 下的新版 Agents 会话和 sessions 下的旧版 CLI 会话。不含网页和手机端记录。</p>
           </DirField>
           <DirField label="DeepSeek Harness 配置目录（只读）" value={dsh} onChange={setDsh} placeholder="~/.dsh" onPick={() => pick(setDsh, dsh)} onRestoreDefault={() => { void api.defaultDshDir().then(setDsh).catch((error) => toast.error(String(error))); }}><p className="text-xs text-muted-foreground">在“全部会话”读取本地记录。支持 v3/v4，旧版本会明确报告不支持。</p></DirField>
           <DirField label="Hermes Agent 配置目录（只读）" value={hermes} onChange={setHermes} placeholder="~/.hermes" onPick={() => pick(setHermes, hermes)} onRestoreDefault={() => { void api.defaultHermesDir().then(setHermes).catch((error) => toast.error(String(error))); }}><p className="text-xs text-muted-foreground">在“全部会话”读取本地记录。选择包含 state.db 的目录。</p></DirField>

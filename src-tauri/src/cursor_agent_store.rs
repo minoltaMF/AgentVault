@@ -249,7 +249,7 @@ pub(crate) fn project_message(
 ///
 /// 合成的 `raw` 刻意做成 Claude 记录的形状，直接复用
 /// `claude_sessions::classify_preview` 的角色判定，前端也就不必为 Cursor 再写渲染分支。
-fn push_message_events(
+pub(crate) fn push_message_events(
     events: &mut crate::cursor_sessions::PreviewWriter<impl FnMut(PreviewEvent)>,
     blob_id: &str,
     message: &Value,

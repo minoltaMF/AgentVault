@@ -738,6 +738,15 @@ export default function SessionsRoute({ provider = "codex" }: { provider?: Sessi
         </div>
       )}
 
+      {isCursor && (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted/20 px-6 py-2 text-xs text-muted-foreground">
+          <span>此页显示原 Cursor 数据库和 cursor-agent 会话。</span>
+          <Button variant="link" className="h-auto p-0 text-xs" onClick={() => navigate("/all-sessions?provider=grok")}>
+            在「全部会话」查看新版 Grok Build Agents
+          </Button>
+        </div>
+      )}
+
       {isCodex && maintenanceError && (
         <div className="flex shrink-0 items-start gap-2 border-b border-amber-500/30 bg-amber-500/10 px-6 py-2 text-xs text-amber-800 dark:text-amber-300">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -843,7 +852,7 @@ export default function SessionsRoute({ provider = "codex" }: { provider?: Sessi
                   : provider === "claude"
                     ? "打开 Claude Code 后会自动出现在此"
                     : provider === "cursor"
-                      ? "可读取 Grok Build（原 Cursor）本地数据库中的兼容会话"
+                      ? "请在设置中检查原 Cursor 用户数据目录。"
                       : "在 OpenCode 中创建会话后会自动出现在此"
             }
             icon={<MessageSquare className="h-10 w-10" />}
