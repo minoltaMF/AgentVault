@@ -843,7 +843,7 @@ export default function SessionsRoute({ provider = "codex" }: { provider?: Sessi
                   : provider === "claude"
                     ? "打开 Claude Code 后会自动出现在此"
                     : provider === "cursor"
-                      ? "在 Cursor 中创建会话后会自动出现在此"
+                      ? "可读取 Grok Build（原 Cursor）本地数据库中的兼容会话"
                       : "在 OpenCode 中创建会话后会自动出现在此"
             }
             icon={<MessageSquare className="h-10 w-10" />}
@@ -1196,7 +1196,7 @@ function DeleteSummary({
           </>
         ) : provider === "cursor" ? (
           <>
-            将从 Cursor 的 <code>state.vscdb</code> 删除 <b>{targets.length}</b> 个会话的会话头、
+            将从 Grok Build（原 Cursor）的 <code>state.vscdb</code> 删除 <b>{targets.length}</b> 个会话的会话头、
             气泡索引与全部气泡，<b>并连同它们的子会话一起删除</b>，不会触碰项目工作区文件。
             被其它会话共用的子会话会保留。
             删除只释放库内页面，磁盘占用需要到「清理」页执行「压缩数据库」才会回收。
@@ -1217,7 +1217,7 @@ function DeleteSummary({
       )}
       {provider === "cursor" && (
         <div className="text-amber-600 dark:text-amber-400">
-          需要先完全退出 Cursor，否则删除会被拒绝——Cursor 运行时会用内存里的旧会话状态覆盖改动。
+          删除前请完全退出 Grok Build 和 Cursor，避免运行中的应用覆盖数据库改动。
         </div>
       )}
       {targets.length > 1 && (

@@ -1614,7 +1614,7 @@ function CursorRepairRoute() {
         ),
       );
     } catch (e) {
-      toast.error(`Cursor 残留诊断失败：${String((e as Error)?.message ?? e)}`);
+      toast.error(`本地会话残留诊断失败：${String((e as Error)?.message ?? e)}`);
     } finally {
       setLoading(false);
     }
@@ -1685,19 +1685,19 @@ function CursorRepairRoute() {
 
   return (
     <>
-      <TopBar title="Cursor 清理" />
+      <TopBar title="Grok Build（原 Cursor）清理" />
       <ScrollArea className="flex-1">
         <div className="mx-auto min-w-0 max-w-5xl space-y-4 p-4">
           <Card className="min-w-0 overflow-hidden">
             <CardHeader className="pb-3">
               <CardTitle className="flex min-w-0 flex-wrap items-center gap-2 text-base">
                 <Database className="h-4 w-4 shrink-0" />
-                Cursor 数据库残留
+                本地数据库残留
               </CardTitle>
             </CardHeader>
             <CardContent className="min-w-0 space-y-3">
               <div className="text-xs text-muted-foreground">
-                Cursor 删除会话时留下的检查点、代码差异、文件快照都还在库里，从不回收。
+                删除会话后，数据库中可能仍保留检查点、代码差异和文件快照。
                 这里可以把它们真正清掉。诊断要做一次全库可达性扫描，6 GB 的库上约半分钟。
               </div>
               {report && (
@@ -1728,7 +1728,7 @@ function CursorRepairRoute() {
           {!report && !loading && (
             <EmptyState
               title="尚未诊断"
-              description="点击「开始诊断」扫描 Cursor 数据库中的残留数据"
+              description="点击「开始诊断」扫描本地数据库中的残留数据"
             />
           )}
 
@@ -1799,7 +1799,7 @@ function CursorRepairRoute() {
             <Card className="min-w-0 overflow-hidden">
               <CardContent className="min-w-0 space-y-3 pt-6">
                 <div className="text-xs text-muted-foreground">
-                  清理和压缩都需要先完全退出 Cursor，否则会被拒绝。清理只把库内页面标成空闲，
+                  清理和压缩都需要先完全退出 Grok Build 和 Cursor，否则会被拒绝。清理只把库内页面标成空闲，
                   文件不会变小；<b>压缩数据库</b>才会把磁盘还回去，几 GB 的库可能要几分钟。
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1864,7 +1864,7 @@ function CursorRepairRoute() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirmPrune === "prune_compact" ? "清理并压缩数据库" : "清理 Cursor 残留"}
+              {confirmPrune === "prune_compact" ? "清理并压缩数据库" : "清理数据库残留"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               即将清理 <b>{chosen.map((group) => group.label).join("、")}</b>，
@@ -1877,7 +1877,7 @@ function CursorRepairRoute() {
                 </>
               )}
               {confirmPrune === "prune_compact" && (
-                <> 清理完成后会立刻压缩数据库，期间请不要打开 Cursor。</>
+                <> 清理完成后会立刻压缩数据库，期间请不要打开 Grok Build 或 Cursor。</>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>

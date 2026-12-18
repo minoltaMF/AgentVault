@@ -17,8 +17,11 @@ use std::sync::{Arc, Mutex, Weak};
 
 const CACHE_BYTES: usize = 64 * 1024 * 1024;
 const CACHE_SESSIONS: usize = 4;
-// Preserve cheap byte-for-byte validation for small records. Large tool results
-// cost only a digest, and numerous small records cannot fill the cache with copies.
+// Keep exact comparison cheap for small inputs and compressible tool results.
+// Each request still reads every referenced row in its own SQLite snapshot.
+const MIN_PACKED_BYTES: usize = 8 * 1024;
+const MAX_PACKED_BYTES: usize = 2 * 1024 * 1024;
+const PACKED_SESSION_BYTES: usize = 16 * 1024 * 1024;
 const INLINE_ROW_BYTES: usize = 4 * 1024;
 // Composer indexes and CLI roots are often larger than their individual messages.
 const INLINE_ANCHOR_BYTES: usize = 2 * 1024 * 1024;
@@ -69,14 +72,43 @@ impl Store {
 enum Proof {
     Missing,
     Bytes(Box<[u8]>),
+    Packed(Box<[u8]>),
     Digest([u8; 32]),
 }
 
+#[derive(Default)]
+struct VerificationBuffer {
+    bytes: Vec<u8>,
+    decoder: Option<zstd::bulk::Decompressor<'static>>,
+}
+
+impl VerificationBuffer {
+    fn matches_packed(&mut self, packed: &[u8], data: &[u8]) -> bool {
+        if !(MIN_PACKED_BYTES..=MAX_PACKED_BYTES).contains(&data.len()) {
+            return false;
+        }
+        if self.decoder.is_none() {
+            self.decoder = zstd::bulk::Decompressor::new().ok();
+        }
+        let Some(decoder) = &mut self.decoder else {
+            return false;
+        };
+        // Bound the destination by the current SQLite row, never by the frame header.
+        self.bytes.resize(data.len(), 0);
+        decoder
+            .decompress_to_buffer(packed, self.bytes.as_mut_slice())
+            .ok()
+            == Some(data.len())
+            && self.bytes.as_slice() == data
+    }
+}
+
 impl Proof {
-    fn matches(&self, bytes: Option<&[u8]>) -> bool {
+    fn matches(&self, bytes: Option<&[u8]>, buffer: &mut VerificationBuffer) -> bool {
         match (self, bytes) {
             (Self::Missing, None) => true,
             (Self::Bytes(expected), Some(data)) => expected.as_ref() == data,
+            (Self::Packed(packed), Some(data)) => buffer.matches_packed(packed, data),
             (Self::Digest(expected), Some(data)) => {
                 let digest: [u8; 32] = Sha256::digest(data).into();
                 digest == *expected
@@ -87,7 +119,7 @@ impl Proof {
 
     fn allocated_bytes(&self) -> usize {
         match self {
-            Self::Bytes(bytes) => bytes.len(),
+            Self::Bytes(bytes) | Self::Packed(bytes) => bytes.len(),
             _ => 0,
         }
     }
@@ -96,6 +128,8 @@ impl Proof {
 struct Evidence {
     revision: Sha256,
     inline_bytes: usize,
+    packed_bytes: usize,
+    compressor: Option<zstd::bulk::Compressor<'static>>,
 }
 
 impl Evidence {
@@ -107,6 +141,8 @@ impl Evidence {
         Self {
             revision,
             inline_bytes: 0,
+            packed_bytes: 0,
+            compressor: None,
         }
     }
 
@@ -126,8 +162,26 @@ impl Evidence {
             self.inline_bytes += bytes.len();
             Proof::Bytes(bytes.into())
         } else {
-            Proof::Digest(digest)
+            self.pack(bytes).unwrap_or(Proof::Digest(digest))
         }
+    }
+
+    fn pack(&mut self, bytes: &[u8]) -> Option<Proof> {
+        if !(MIN_PACKED_BYTES..=MAX_PACKED_BYTES).contains(&bytes.len())
+            || self.packed_bytes >= PACKED_SESSION_BYTES
+        {
+            return None;
+        }
+        if self.compressor.is_none() {
+            self.compressor = zstd::bulk::Compressor::new(1).ok();
+        }
+        let packed = self.compressor.as_mut()?.compress(bytes).ok()?;
+        if packed.len() > bytes.len() / 2 || self.packed_bytes + packed.len() > PACKED_SESSION_BYTES
+        {
+            return None;
+        }
+        self.packed_bytes += packed.len();
+        Some(Proof::Packed(packed.into_boxed_slice()))
     }
 
     fn finish(self) -> String {
@@ -242,9 +296,10 @@ impl CacheEntry {
         }
         let records =
             std::iter::once(&self.anchor).chain(self.messages.iter().map(|row| &row.record));
+        let mut buffer = VerificationBuffer::default();
         for record in records {
             if !store.with_row(statement, &record.key, |bytes| {
-                Ok(record.proof.matches(bytes))
+                Ok(record.proof.matches(bytes, &mut buffer))
             })? {
                 return Ok(false);
             }
@@ -266,12 +321,14 @@ impl CacheEntry {
             }
             Ok(())
         };
-        // Byte copies were verified in this transaction. Digest-only rows
+        // Byte copies were verified in this transaction. Other rows
         // still need a read from the same snapshot to construct their events.
         match &row.record.proof {
             Proof::Missing => project(None),
             Proof::Bytes(bytes) => project(Some(bytes)),
-            Proof::Digest(_) => store.with_row(statement, &row.record.key, project),
+            Proof::Digest(_) | Proof::Packed(_) => {
+                store.with_row(statement, &row.record.key, project)
+            }
         }
     }
 
@@ -315,7 +372,7 @@ impl CacheEntry {
         let small = self
             .messages
             .iter()
-            .all(|row| !matches!(&row.record.proof, Proof::Digest(_)));
+            .all(|row| matches!(&row.record.proof, Proof::Bytes(_) | Proof::Missing));
         let budget = CACHE_BYTES.saturating_sub(self.bytes());
         let mut projected = small.then(Vec::new);
         let mut heap_bytes = 0;

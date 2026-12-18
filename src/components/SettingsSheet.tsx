@@ -296,13 +296,14 @@ export function SettingsSheet({ trigger }: Props) {
           <Separator />
 
           <DirField
-            label="Cursor 用户数据目录"
+            label="Grok Build（原 Cursor）用户数据目录"
             value={cursor}
             onChange={setCursor}
             placeholder={"C:\\Users\\<me>\\AppData\\Roaming\\Cursor\\User"}
             onPick={() => pick(setCursor, cursor)}
             onRestoreDefault={restoreCursorDefault}
           >
+            <p className="text-xs text-muted-foreground">选择包含 globalStorage/state.vscdb 的 User 目录。如需读取 Grok Build CLI 会话，请在下方单独设置 CLI 目录。</p>
             <ValidationBadge v={cursorValidation} provider="cursor" />
           </DirField>
           <Separator />

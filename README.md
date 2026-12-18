@@ -18,7 +18,7 @@ Codex、Claude、Qoder CLI、腾讯 WorkBuddy、官方 Grok Build CLI、Pi、DSH
 
 统一工作台的 Codex / Claude 用量分析支持 UTC 日期筛选、近 7 / 30 天、按日 Token / 已知费用趋势和高消耗日期排序；点击日期联动会话、模型与项目汇总。新增最近 7/30 天与上一周期的 Token、已知费用差额对比，可直接查看两期明细；缺少记录、日期或读取不完整时暂停涨跌比较。缺失日期的用量只计入全部日期，旧用量缓存可通过「安全重建缓存」备份后重建。
 
-当前版本为 `0.1.0-alpha.55` internal alpha draft candidate；范围、平台状态和未覆盖能力见 [发布说明](docs/releases/0.1.0-alpha.55.md)。
+当前版本为 `0.1.0-alpha.56` internal alpha draft candidate；范围、平台状态和未覆盖能力见 [发布说明](docs/releases/0.1.0-alpha.56.md)。
 
 [查看功能](#功能模块) · [进阶功能](#进阶功能) · [常见问题](#常见问题) · [开发与打包](#开发与打包)
 
@@ -59,7 +59,7 @@ Cursor 的会话存在一个共享数据库里，改动方式和其他三个工�
 
 ## 安装
 
-AgentVault 目前没有公开稳定包。`0.1.0-alpha.55` 由版本标签触发 CI 生成内部 draft 制品；应从 AgentVault 仓库取得与目标 tag 对应且通过 CI 的制品，不能把 [cc-sessions Releases](https://github.com/ccpopy/cc-sessions/releases/latest) 中的上游程序当作 AgentVault。下列制品名称因兼容性而保留，本轮不迁移包名、binary 名或安装标识。
+AgentVault 目前没有公开稳定包。`0.1.0-alpha.56` 由版本标签触发 CI 生成内部 draft 制品；应从 AgentVault 仓库取得与目标 tag 对应且通过 CI 的制品，不能把 [cc-sessions Releases](https://github.com/ccpopy/cc-sessions/releases/latest) 中的上游程序当作 AgentVault。下列制品名称因兼容性而保留，本轮不迁移包名、binary 名或安装标识。
 
 | 系统与用途 | 推荐下载 | 说明 |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ AgentVault 目前没有公开稳定包。`0.1.0-alpha.55` 由版本标签触发 
 
 Release 最下方的 `Source code (zip)` 和 `Source code (tar.gz)` 是 GitHub 自动生成的源码压缩包，不是桌面版安装包。
 
-本批开发范围、验证及限制见 [alpha.55 发布说明](docs/releases/0.1.0-alpha.55.md)。
+本批开发范围、验证及限制见 [alpha.56 发布说明](docs/releases/0.1.0-alpha.56.md)。
 
 第一次打开后，到设置页确认所需来源的数据路径；DSH 配置 home 目录，Hermes 配置包含 state.db 的目录，ZCode 配置包含 cli/db/db.sqlite 的 home 目录。应用会尝试使用默认位置，没有安装的工具可以留空。
 
@@ -109,7 +109,7 @@ Internal alpha 默认不配置独立更新源，手动检查不会访问或安�
 - 编辑前会保存快照，可以逐步撤销，也可以恢复到编辑前状态。
 - 移动目录会检查目标冲突和写入结果。失败时会尝试恢复原状态。
 - OpenCode 和 Cursor 的会话包只包含所选会话的数据，不包含账号信息、登录凭据或本机分享密钥。Cursor 的 `state.vscdb` 里混有凭据和全部工作区状态，因此备份和会话包都只取该会话自己的记录，不会整库复制。
-- 修改 Cursor 会话前需要完全退出 Cursor。它会在内存里缓存会话状态，运行期间改数据库很可能被它按旧状态覆盖回去，因此应用检测到 Cursor 在运行时会直接拒绝写入。
+- 修改 Cursor 会话前需要完全退出 Grok Build 和 Cursor。它会在内存里缓存会话状态，运行期间改数据库很可能被它按旧状态覆盖回去，因此检测到任一桌面客户端运行时会直接拒绝写入。
 - 跨机器导入时，桌面版和自带网页界面可以把原项目路径映射到新电脑的目录。
 - 覆盖导入和覆盖恢复不会自动再创建一份备份。重要会话仍建议保留独立备份，尤其是在移动目录、覆盖恢复或批量删除前。
 
@@ -151,9 +151,11 @@ Codex 与 Claude Code 之间可以互相转换。Cursor 只能转出，可以转
 
 ### Cursor 会话
 
+Cursor 已更名为 [Grok Build](https://grok.com/news/cursor-is-now-grok-build)。从侧栏的 Grok Build (Cursor) 访问本地 Composer 数据库和旧版 cursor-agent 会话。默认保留 `Cursor/User/globalStorage/state.vscdb` 与 `~/.cursor/chats` 路径。新版 Agents 窗口的独立记录尚未验证。使用 `~/.grok/sessions` 的 Grok Build CLI 有独立的设置项，可在「全部会话」查看。
+
 Cursor 的会话不是一个会话一个文件，而是全部存在 `state.vscdb` 这一个数据库里，所以有几点和其他工具不同。
 
-**改动前要先退出 Cursor。** 归档、重命名、删除、清理和压缩都会先检查 Cursor 是否在运行，在运行就直接拒绝。
+**改动前要先退出 Grok Build 和 Cursor。** 归档、重命名、删除、清理和压缩都会先检查桌面客户端是否在运行，在运行就直接拒绝。
 
 **子会话跟着主会话走。** 详见[子代理与 Codex 分支](#子代理与-codex-分支)。
 

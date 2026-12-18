@@ -29,7 +29,7 @@ use crate::models::{
 use crate::paths;
 
 const CURSOR_RUNNING_ERROR: &str =
-    "Cursor 正在运行；为避免它用内存中的旧会话状态覆盖本次修改，请完全退出 Cursor（包括后台进程）后重试";
+    "为避免运行中的客户端覆盖本次修改，请完全退出 Cursor 或 Grok Build（包括后台进程）后重试";
 
 /// 会话头改用独立表之后，Cursor 用这个开关决定读表还是读 `ItemTable` 里的遗留数组。
 const HEADER_TABLE_GATE_KEY: &str = "composer.composerHeaders.tableGateEnabled";
@@ -1124,12 +1124,12 @@ pub fn cursor_is_running() -> AppResult<bool> {
     ))]
     {
         Err(AppError::Other(
-            "当前平台无法安全确认 Cursor 是否运行，已拒绝修改会话".to_string(),
+            "当前平台无法安全确认 Cursor 或 Grok Build 是否运行，已拒绝修改会话".to_string(),
         ))
     }
 }
 
-/// `<...>/Cursor.app/Contents/MacOS/Cursor`。
+/// Grok Build.app 仍可能以 Cursor 作为主程序文件名。
 ///
 /// 只认主进程：Electron 的 Helper 进程在主进程退出后不会长期存活，拿它们做判据
 /// 反而容易把残留子进程误判成"应用还开着"。
@@ -1139,7 +1139,8 @@ fn is_macos_cursor_executable(executable: &str) -> bool {
         return false;
     };
     let bundle = bundle_prefix.rsplit('/').next().unwrap_or("");
-    bundle == "Cursor.app" && binary == "Cursor"
+    matches!(bundle, "Cursor.app" | "Grok Build.app")
+        && matches!(binary, "Cursor" | "Grok Build" | "grokbuild")
 }
 
 #[cfg(all(target_os = "macos", not(test)))]
@@ -1148,7 +1149,7 @@ fn macos_cursor_is_running() -> AppResult<bool> {
         let needed = libc::proc_listallpids(std::ptr::null_mut(), 0);
         if needed <= 0 {
             return Err(AppError::Other(format!(
-                "无法确认 Cursor 是否运行（枚举进程失败: {}），已拒绝修改会话",
+                "无法确认 Cursor 或 Grok Build 是否运行（枚举进程失败: {}），已拒绝修改会话",
                 std::io::Error::last_os_error()
             )));
         }
@@ -1161,7 +1162,7 @@ fn macos_cursor_is_running() -> AppResult<bool> {
         );
         if count <= 0 {
             return Err(AppError::Other(format!(
-                "无法确认 Cursor 是否运行（枚举进程失败: {}），已拒绝修改会话",
+                "无法确认 Cursor 或 Grok Build 是否运行（枚举进程失败: {}），已拒绝修改会话",
                 std::io::Error::last_os_error()
             )));
         }
@@ -1187,7 +1188,7 @@ fn macos_cursor_is_running() -> AppResult<bool> {
     Ok(false)
 }
 
-/// Linux 版 Cursor 既有 AppImage 也有 deb 安装，可执行文件名统一是 `cursor`。
+/// /proc/<pid>/exe 指向实际二进制文件，Grok Build 的安装目录仍可能叫 cursor。
 #[cfg(any(target_os = "linux", test))]
 fn is_linux_cursor_executable(executable: &Path) -> bool {
     let name = executable
@@ -1196,14 +1197,14 @@ fn is_linux_cursor_executable(executable: &Path) -> bool {
         .unwrap_or_default();
     let name = name.strip_suffix(" (deleted)").unwrap_or(&name);
     // `cursor-agent` 是 CLI，不会缓存 IDE 的会话状态，不能算作"Cursor 在运行"。
-    name == "cursor" || name == "Cursor"
+    matches!(name, "cursor" | "Cursor" | "grokbuild" | "grok-build")
 }
 
 #[cfg(all(target_os = "linux", not(test)))]
 fn linux_cursor_is_running() -> AppResult<bool> {
     let entries = fs::read_dir("/proc").map_err(|error| {
         AppError::Other(format!(
-            "无法确认 Cursor 是否运行（读取 /proc 失败: {error}），已拒绝修改会话"
+            "无法确认 Cursor 或 Grok Build 是否运行（读取 /proc 失败: {error}），已拒绝修改会话"
         ))
     })?;
     for entry in entries.flatten() {
@@ -1228,6 +1229,9 @@ fn linux_cursor_is_running() -> AppResult<bool> {
 #[cfg(any(windows, test))]
 fn is_windows_cursor_process(name: &str) -> bool {
     name.eq_ignore_ascii_case("Cursor.exe")
+        || name.eq_ignore_ascii_case("Grok Build.exe")
+        || name.eq_ignore_ascii_case("grokbuild.exe")
+        || name.eq_ignore_ascii_case("grok-build.exe")
 }
 
 #[cfg(all(windows, not(test)))]
@@ -1252,7 +1256,7 @@ fn windows_cursor_is_running() -> AppResult<bool> {
     let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
     if snapshot == INVALID_HANDLE_VALUE {
         return Err(AppError::Other(format!(
-            "无法确认 Cursor 是否运行（进程快照失败，Windows 错误 {}），已拒绝修改会话",
+            "无法确认 Cursor 或 Grok Build 是否运行（进程快照失败，Windows 错误 {}），已拒绝修改会话",
             unsafe { GetLastError() }
         )));
     }
@@ -1265,7 +1269,7 @@ fn windows_cursor_is_running() -> AppResult<bool> {
             return Ok(false);
         }
         return Err(AppError::Other(format!(
-            "无法确认 Cursor 是否运行（枚举进程失败，Windows 错误 {error}），已拒绝修改会话"
+            "无法确认 Cursor 或 Grok Build 是否运行（枚举进程失败，Windows 错误 {error}），已拒绝修改会话"
         )));
     }
     loop {
@@ -1283,7 +1287,7 @@ fn windows_cursor_is_running() -> AppResult<bool> {
                 return Ok(false);
             }
             return Err(AppError::Other(format!(
-                "无法确认 Cursor 是否运行（枚举进程失败，Windows 错误 {error}），已拒绝修改会话"
+                "无法确认 Cursor 或 Grok Build 是否运行（枚举进程失败，Windows 错误 {error}），已拒绝修改会话"
             )));
         }
     }
@@ -2203,6 +2207,39 @@ mod tests {
         assert_eq!(key_session_id("composerData:abc"), Some("abc"));
         assert_eq!(key_session_id("bubbleId:abc:b1"), Some("abc"));
         assert_eq!(key_session_id("other:abc"), None);
+    }
+
+    #[test]
+    fn grok_build_desktop_aliases_block_writes_without_matching_cli_or_helpers() {
+        assert!(is_macos_cursor_executable(
+            "/Applications/Grok Build.app/Contents/MacOS/Cursor"
+        ));
+        assert!(is_macos_cursor_executable(
+            "/Applications/Grok Build.app/Contents/MacOS/Grok Build"
+        ));
+        assert!(!is_macos_cursor_executable(
+            "/Applications/Grok Build Helper.app/Contents/MacOS/Cursor"
+        ));
+        assert!(!is_macos_cursor_executable(
+            "/Applications/Grok Build.app/Contents/MacOS/grok"
+        ));
+
+        assert!(is_linux_cursor_executable(Path::new(
+            "/usr/share/cursor/grokbuild"
+        )));
+        assert!(is_linux_cursor_executable(Path::new(
+            "/opt/grok-build/grok-build (deleted)"
+        )));
+        assert!(!is_linux_cursor_executable(Path::new("/usr/bin/grok")));
+        assert!(!is_linux_cursor_executable(Path::new(
+            "/usr/share/cursor/grokbuild-helper"
+        )));
+
+        assert!(is_windows_cursor_process("Grok Build.exe"));
+        assert!(is_windows_cursor_process("GROKBUILD.EXE"));
+        assert!(is_windows_cursor_process("grok-build.exe"));
+        assert!(!is_windows_cursor_process("grok.exe"));
+        assert!(!is_windows_cursor_process("Grok Build Helper.exe"));
     }
 
     #[test]

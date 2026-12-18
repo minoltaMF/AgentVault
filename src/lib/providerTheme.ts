@@ -13,7 +13,7 @@ const LABELS: Record<SessionProvider, string> = {
   codex: "Codex",
   claude: "Claude",
   opencode: "OpenCode",
-  cursor: "Cursor",
+  cursor: "Grok Build (Cursor)",
   qoder: "Qoder CLI",
   workbuddy: "WorkBuddy",
   grok: "Grok Build CLI",

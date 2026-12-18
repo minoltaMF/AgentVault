@@ -1,3 +1,4 @@
+import { providerLabel } from "@/lib/providerTheme";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, Loader2 } from "lucide-react";
 import {
@@ -45,7 +46,7 @@ export function ConvertSessionDialog({ target, onOpenChange, onDone }: Props) {
   const providerLabels: Record<string, string> = {
     codex: "Codex",
     claude: "Claude Code",
-    cursor: "Cursor",
+    cursor: providerLabel("cursor"),
   };
   const targetProviderLabel = providerLabels[effectiveTarget];
   const sourceProviderLabel = providerLabels[target?.provider ?? ""] ?? "会话";

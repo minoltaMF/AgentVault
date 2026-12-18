@@ -556,3 +556,84 @@ fn cache_evicts_by_size_and_recency_without_discarding_small_entries_for_an_over
         Proof::Digest(_)
     ));
 }
+
+#[test]
+fn packed_tool_output_checks_every_byte_before_reusing_a_page() -> AppResult<()> {
+    let root = tempdir()?;
+    let path = root.path().join("state.vscdb");
+    let writer = composer_fixture(&path)?;
+    let locator = cursor_sessions::encode_composer_locator(&path, "s")?;
+    let cache = Mutex::new(SessionCache::default());
+    let output = |suffix: char| {
+        json!({"type":2,"toolFormerData":{
+            "name":"Read","result":format!("{}{suffix}", "terminal output ".repeat(5120))
+        }})
+    };
+    put_composer(&writer, "bubbleId:s:a", output('a'))?;
+    let first = page(&cache, &locator, 0, 1, None)?;
+    let timeline = read(&cache, &locator, Some(&first.revision), CacheEntry::prompts)?;
+    assert_eq!(timeline.data.total_events, 3);
+    {
+        let guard = cache.lock().unwrap();
+        let entry = guard.entries.back().unwrap();
+        assert!(matches!(entry.messages[1].record.proof, Proof::Packed(_)));
+        assert!(entry.projected.is_none());
+    }
+    let result = page(&cache, &locator, 2, 1, Some(&first.revision))?;
+    assert_eq!(result.data[0].role, "tool_result");
+    assert!(result.data[0].raw["message"]["content"][0]["content"]
+        .as_str()
+        .unwrap()
+        .ends_with('a'));
+    put_composer(&writer, "bubbleId:s:a", output('b'))?;
+    assert_changed(page(&cache, &locator, 0, 1, Some(&first.revision)));
+    assert_changed(read(
+        &cache,
+        &locator,
+        Some(&first.revision),
+        CacheEntry::prompts,
+    ));
+    Ok(())
+}
+
+#[test]
+fn compression_budget_and_corruption_cannot_change_or_bypass_revision_checks() {
+    let data = vec![42; MIN_PACKED_BYTES];
+    let mut packed = Evidence::new("same");
+    let proof = packed.record("key", Some(&data), INLINE_ROW_BYTES);
+    assert!(matches!(proof, Proof::Packed(_)));
+    assert_eq!(packed.packed_bytes, proof.allocated_bytes());
+    let mut fallback = Evidence::new("same");
+    fallback.packed_bytes = PACKED_SESSION_BYTES - 1;
+    assert!(matches!(
+        fallback.record("key", Some(&data), INLINE_ROW_BYTES),
+        Proof::Digest(_)
+    ));
+    assert_eq!(packed.finish(), fallback.finish());
+    let mut buffer = VerificationBuffer::default();
+    assert!(proof.matches(Some(&data), &mut buffer));
+    let mut changed = data.clone();
+    changed.push(42);
+    assert!(!proof.matches(Some(&changed), &mut buffer));
+    assert!(!proof.matches(None, &mut buffer));
+    let damaged = Proof::Packed(vec![0; 10].into_boxed_slice());
+    assert!(!damaged.matches(Some(&data), &mut buffer));
+    assert!(proof.matches(Some(&data), &mut buffer));
+}
+
+#[test]
+fn incompressible_and_oversized_inputs_keep_full_digest_validation() {
+    let mut evidence = Evidence::new("fallback");
+    let random: Vec<u8> = (0..512u32)
+        .flat_map(|n| Sha256::digest(n.to_le_bytes()))
+        .collect();
+    for mut bytes in [random, vec![0; MAX_PACKED_BYTES + 1]] {
+        let proof = evidence.record("key", Some(&bytes), INLINE_ROW_BYTES);
+        assert!(matches!(proof, Proof::Digest(_)));
+        let mut buffer = VerificationBuffer::default();
+        assert!(proof.matches(Some(&bytes), &mut buffer));
+        *bytes.last_mut().unwrap() ^= 1;
+        assert!(!proof.matches(Some(&bytes), &mut buffer));
+    }
+    assert_eq!(evidence.packed_bytes, 0);
+}

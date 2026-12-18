@@ -44,6 +44,7 @@ import {
   accentBar,
   accentDot,
   accentMark,
+  providerLabel,
   type AccentKey,
 } from "@/lib/providerTheme";
 import { cn } from "@/lib/utils";
@@ -98,7 +99,7 @@ const providers: ProviderDefinition[] = [
   },
   {
     id: "cursor",
-    label: "Cursor",
+    label: providerLabel("cursor"),
     icon: MousePointer2,
     items: [
       { to: "/cursor/sessions", icon: MessageSquare, label: "会话" },

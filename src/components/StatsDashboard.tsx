@@ -1,3 +1,4 @@
+import { providerLabel } from "@/lib/providerTheme";
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import type { EChartsCoreOption } from "echarts/core";
@@ -54,7 +55,7 @@ const providerOptions: { value: StatsProvider; label: string }[] = [
   { value: "codex", label: "Codex" },
   { value: "claude", label: "Claude" },
   { value: "opencode", label: "OpenCode" },
-  { value: "cursor", label: "Cursor" },
+  { value: "cursor", label: providerLabel("cursor") },
 ];
 
 const rangeOptions: { value: Range; label: string }[] = [
@@ -130,7 +131,7 @@ export function StatsDashboard() {
           : provider === "opencode"
             ? "尚未配置 OpenCode 数据目录"
             : provider === "cursor"
-              ? "尚未配置 Cursor 用户数据目录"
+              ? "尚未配置 Grok Build（原 Cursor）用户数据目录"
               : "尚未配置 Codex 目录",
       );
       return;
